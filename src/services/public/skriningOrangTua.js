@@ -221,6 +221,7 @@ async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
       id: p.id,
       nomor_urut: p.nomor_urut,
       teks: p.teks,
+      kalimat_pengantar: p.kalimat_pengantar,
       tipe_jawaban: p.tipe_jawaban,
       url_gambar: p.url_gambar,
       jawaban_terpilih: terpilih.get(p.id) ?? null,
@@ -228,6 +229,7 @@ async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
         id: o.id,
         label: o.label,
         teks: o.teks,
+        penjelasan: o.penjelasan,
         url_gambar: o.url_gambar
       }))
     }))
