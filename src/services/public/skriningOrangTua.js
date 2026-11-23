@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import AppError from "../../utils/appError.js";
 import { nilaiKategori } from "./penilaianSkrining.js";
+import { hitungStatusSesi } from "../../utils/statusSesi.js";
 
 /** Label netral untuk peserta; nama domain tidak boleh terbaca orang tua (D37). */
 function labelLanjutan(nomor) {
@@ -27,20 +28,24 @@ export async function validasiSesi(db, kode) {
 
   if (!sesi) throw AppError.notFound(`Sesi dengan kode "${kode}" tidak ditemukan.`);
 
-  if (sesi.status !== "aktif") {
+  // Status dihitung dari jendela waktu. Token yang sudah terbit tidak dicek ulang di sini,
+  // jadi orang tua yang mulai sebelum sesi ditutup tetap bisa menyelesaikan pengisian.
+  const status = hitungStatusSesi(sesi);
+  if (status !== "aktif") {
     const pesan =
-      sesi.status === "menunggu"
+      status === "menunggu"
         ? "Sesi ini belum dimulai. Silakan hubungi pihak sekolah."
         : "Sesi skrining ini sudah ditutup.";
-    throw AppError.badRequest(pesan, { status: sesi.status });
+    throw AppError.badRequest(pesan, { status });
   }
 
   return {
     id: sesi.id,
     kode: sesi.kode,
     nama: sesi.nama,
-    status: sesi.status,
-    tanggal_pelaksanaan: sesi.tanggal_pelaksanaan,
+    status,
+    waktu_mulai: sesi.waktu_mulai,
+    waktu_selesai: sesi.waktu_selesai,
     sekolah: {
       id: sesi.sekolah.id,
       nama: sesi.sekolah.nama,

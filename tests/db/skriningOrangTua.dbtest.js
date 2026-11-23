@@ -71,7 +71,7 @@ test("validasiSesi menolak kode yang tidak ada", async () => {
 test("validasiSesi menolak sesi yang belum aktif", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
-    await tx.sesi_skrining.update({ where: { id: r.sesi.id }, data: { status: "menunggu" } });
+    await tx.sesi_skrining.update({ where: { id: r.sesi.id }, data: { waktu_mulai: new Date(Date.now() + 60 * 60 * 1000) } });
 
     await assert.rejects(layanan.validasiSesi(tx, r.sesi.kode), { statusCode: 400 });
   });

@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import bcrypt from "bcryptjs";
 import { buatDataSeed } from "../prisma/seedData.js";
+import { hitungStatusSesi } from "../src/utils/statusSesi.js";
 
 test("buatDataSeed menolak NODE_ENV production", async () => {
   await assert.rejects(buatDataSeed({ NODE_ENV: "production", SEED_PASSWORD: "rahasia123" }), /NODE_ENV=production/);
@@ -120,6 +121,6 @@ test("setiap instrumen level 2 dipakai oleh satu domain", async () => {
 test("buatDataSeed menyiapkan sesi skrining aktif", async () => {
   const { sesi } = await buatDataSeed({ SEED_PASSWORD: "rahasia123" });
 
-  assert.equal(sesi.status, "aktif");
+  assert.equal(hitungStatusSesi(sesi), "aktif");
   assert.ok(sesi.kode.length > 0);
 });
