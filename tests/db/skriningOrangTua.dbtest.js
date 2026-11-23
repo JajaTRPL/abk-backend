@@ -4,6 +4,7 @@ import { prisma } from "../../src/lib/prisma.js";
 import { buatDataSeed, jalankanSeed } from "../../prisma/seedData.js";
 import { dalamTransaksiBatal } from "./helpers.js";
 import * as layanan from "../../src/services/public/skriningOrangTua.js";
+import { tutupSesi } from "../../src/services/sekolah/sekolahSesi.js";
 
 after(() => prisma.$disconnect());
 
@@ -486,5 +487,19 @@ test("submit instrumen lanjutan menolak jawaban yang belum lengkap", async () =>
     await assert.rejects(layanan.submitLanjutan(tx, token, dash.daftar_instrumen[0].tes_skrining_id), {
       statusCode: 400
     });
+  });
+});
+
+test("orang tua yang mulai sebelum sesi ditutup tetap bisa mengirim, yang baru ditolak", async () => {
+  await dalamTransaksiBatal(async (tx) => {
+    const r = await siapkan(tx);
+    const { token } = await mulai(tx, r);
+    await isiPenuh(tx, r, token);
+
+    await tutupSesi(tx, r.sesi.sekolah_id, r.sesi.id);
+
+    const hasil = await layanan.submitLevel1(tx, token);
+    assert.equal(hasil.selesai, true);
+    await assert.rejects(mulai(tx, r, r.siswaLain), { statusCode: 400, message: "Sesi skrining ini sudah ditutup." });
   });
 });
