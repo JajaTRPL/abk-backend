@@ -92,7 +92,8 @@ test("GET /api/sekolah/siswa mengembalikan data dan pagination di samping data",
 test("GET /api/sekolah/siswa/:id: 200 untuk siswa sendiri, 404 untuk sekolah lain", async () => {
   const pulihkan = mock({
     ...sekolahAktif,
-    siswa: { findFirst: async ({ where }) => (where.id === 5 && where.sekolah_id === 10 ? SISWA : null) }
+    siswa: { findFirst: async ({ where }) => (where.id === 5 && where.sekolah_id === 10 ? SISWA : null) },
+    hasil_skrining: { findMany: async () => [] }
   });
 
   try {

@@ -8,7 +8,6 @@
 import { randomUUID } from "node:crypto";
 import AppError from "../../utils/appError.js";
 import { nilaiKategori } from "./penilaianSkrining.js";
-import { hitungStatusSesi } from "../../utils/statusSesi.js";
 
 /** Label netral untuk peserta; nama domain tidak boleh terbaca orang tua (D37). */
 function labelLanjutan(nomor) {
@@ -28,24 +27,21 @@ export async function validasiSesi(db, kode) {
 
   if (!sesi) throw AppError.notFound(`Sesi dengan kode "${kode}" tidak ditemukan.`);
 
-  // Status dihitung dari jendela waktu. Token yang sudah terbit tidak dicek ulang di sini,
-  // jadi orang tua yang mulai sebelum sesi ditutup tetap bisa menyelesaikan pengisian.
-  const status = hitungStatusSesi(sesi);
-  if (status !== "aktif") {
+  if (sesi.status !== "aktif") {
     const pesan =
-      status === "menunggu"
+      sesi.status === "menunggu"
         ? "Sesi ini belum dimulai. Silakan hubungi pihak sekolah."
         : "Sesi skrining ini sudah ditutup.";
-    throw AppError.badRequest(pesan, { status });
+    throw AppError.badRequest(pesan, { status: sesi.status });
   }
 
   return {
     id: sesi.id,
     kode: sesi.kode,
     nama: sesi.nama,
-    status,
-    waktu_mulai: sesi.waktu_mulai,
-    waktu_selesai: sesi.waktu_selesai,
+    status: sesi.status,
+    tes_skrining_id: sesi.tes_skrining_id,
+    tanggal_pelaksanaan: sesi.tanggal_pelaksanaan,
     sekolah: {
       id: sesi.sekolah.id,
       nama: sesi.sekolah.nama,
@@ -141,7 +137,7 @@ export async function mulaiSkrining(db, masukan) {
     };
   }
 
-  const level1 = await ambilLevel1(db);
+  const level1 = await ambilTesSesi(db, sesi.tes_skrining_id);
   const sekarang = new Date();
 
   const hasil = await db.hasil_skrining.create({
@@ -165,14 +161,13 @@ export async function mulaiSkrining(db, masukan) {
 }
 
 /**
- * Instrumen Level 1 yang aktif. Dipilih lewat `level`, bukan nama (D43).
+ * Instrumen Level 1 milik sesi. Tidak disaring `aktif`, supaya peserta sesi yang sedang berjalan
+ * tidak terputus bila tesnya dinonaktifkan Super Admin.
  * @param {object} db
+ * @param {number} tes_skrining_id
  */
-async function ambilLevel1(db) {
-  const level1 = await db.tes_skrining.findFirst({
-    where: { level: 1, aktif: true },
-    orderBy: { id: "asc" }
-  });
+async function ambilTesSesi(db, tes_skrining_id) {
+  const level1 = await db.tes_skrining.findUnique({ where: { id: tes_skrining_id } });
 
   if (!level1) throw AppError.notFound("Instrumen skrining awal belum tersedia.");
   return level1;
@@ -186,7 +181,10 @@ async function ambilLevel1(db) {
 async function ambilPercobaan(db, token) {
   const hasil = await db.hasil_skrining.findUnique({
     where: { token },
-    include: { siswa: { select: { nama: true } } }
+    include: {
+      siswa: { select: { nama: true } },
+      sesi_skrining: { select: { tes_skrining_id: true } }
+    }
   });
 
   if (!hasil) throw AppError.notFound("Sesi pengerjaan tidak ditemukan atau tautannya tidak berlaku.");
@@ -221,7 +219,6 @@ async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
       id: p.id,
       nomor_urut: p.nomor_urut,
       teks: p.teks,
-      kalimat_pengantar: p.kalimat_pengantar,
       tipe_jawaban: p.tipe_jawaban,
       url_gambar: p.url_gambar,
       jawaban_terpilih: terpilih.get(p.id) ?? null,
@@ -229,7 +226,6 @@ async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
         id: o.id,
         label: o.label,
         teks: o.teks,
-        penjelasan: o.penjelasan,
         url_gambar: o.url_gambar
       }))
     }))
@@ -243,7 +239,7 @@ async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
  */
 export async function getPertanyaanLevel1(db, token) {
   const hasil = await ambilPercobaan(db, token);
-  const level1 = await ambilLevel1(db);
+  const level1 = await ambilTesSesi(db, hasil.sesi_skrining.tes_skrining_id);
   const soal = await susunPertanyaan(db, hasil.id, level1.id);
 
   return {
@@ -341,7 +337,7 @@ export async function submitLevel1(db, token) {
   const sudahDinilai = await db.hasil_kategori.count({ where: { hasil_skrining_id: hasil.id } });
   if (sudahDinilai > 0) throw AppError.badRequest("Skrining awal ini sudah dikirim sebelumnya.");
 
-  const level1 = await ambilLevel1(db);
+  const level1 = await ambilTesSesi(db, hasil.sesi_skrining.tes_skrining_id);
   const soal = await susunPertanyaan(db, hasil.id, level1.id);
   pastikanLengkap(soal, "Harap lengkapi seluruh pertanyaan sebelum mengirimkan jawaban.");
 

@@ -32,6 +32,13 @@ test("DB: getDaftarSekolah menghitung total sesi skrining secara agregat dari da
       }
     });
 
+    const admin = await tx.super_admin.create({
+      data: { nama: "Admin Uji", email: "admin-kelola@uji.test", password_hash: "hash" }
+    });
+    const tes = await tx.tes_skrining.create({
+      data: { super_admin_id: admin.id, nama: "Tes Uji", level: 1, jenjang: "SD", deskripsi: "Uji" }
+    });
+
     // 2. Buat 3 sesi untuk sekolah 1 dan 1 sesi untuk sekolah 2
     for (let i = 1; i <= 3; i++) {
       await tx.sesi_skrining.create({
@@ -39,8 +46,9 @@ test("DB: getDaftarSekolah menghitung total sesi skrining secara agregat dari da
           sekolah_id: s1.id,
           nama: `Sesi ${i}`,
           kode: `SKM00${i}`,
-          waktu_mulai: new Date(),
-          waktu_selesai: new Date(Date.now() + 24 * 60 * 60 * 1000)
+          tanggal_pelaksanaan: new Date(),
+          status: "aktif",
+          tes_skrining_id: tes.id
         }
       });
     }
@@ -50,8 +58,9 @@ test("DB: getDaftarSekolah menghitung total sesi skrining secara agregat dari da
         sekolah_id: s2.id,
         nama: "Sesi 1",
         kode: `ALH001`,
-        waktu_mulai: new Date(Date.now() + 24 * 60 * 60 * 1000),
-        waktu_selesai: new Date(Date.now() + 48 * 60 * 60 * 1000)
+        tanggal_pelaksanaan: new Date(),
+        status: "menunggu",
+        tes_skrining_id: tes.id
       }
     });
 

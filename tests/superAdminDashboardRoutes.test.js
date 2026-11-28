@@ -59,7 +59,7 @@ function pasangMockPrismaDashboard() {
   ];
 
   prisma.sesi_skrining.count = async ({ where } = {}) => {
-    if (where?.waktu_selesai?.gt) return 8;
+    if (where?.status === "aktif") return 8;
     return 12;
   };
   prisma.sesi_skrining.findMany = async () => [
@@ -67,6 +67,7 @@ function pasangMockPrismaDashboard() {
       id: "sesi-1",
       nama: "Skrining Siswa Baru 2026/2027",
       created_at: new Date("2026-09-24T08:30:00Z"),
+      status: "aktif",
       sekolah: { nama: "SD Inklusi Harapan Bunda" }
     }
   ];

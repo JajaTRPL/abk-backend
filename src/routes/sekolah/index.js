@@ -9,7 +9,8 @@ import kelasRoutes from "./sekolahKelas.js";
 import siswaRoutes from "./sekolahSiswa.js";
 import sesiRoutes from "./sekolahSesi.js";
 import hasilRoutes from "./sekolahHasil.js";
-import { getDashboard } from "../../controllers/sekolah/sekolahSesi.js";
+import { getDaftarTes } from "../../controllers/sekolah/sekolahSesi.js";
+import { getDashboard } from "../../controllers/sekolah/sekolahHasil.js";
 
 const router = Router();
 
@@ -17,6 +18,7 @@ router.use(verifyToken, authorizeRoles("SEKOLAH"), cekSekolahAktif);
 
 router.use("/kelas", kelasRoutes);
 router.use("/siswa", siswaRoutes);
+router.get("/tes", getDaftarTes);
 router.use("/sesi", sesiRoutes);
 router.use("/hasil", hasilRoutes);
 router.get("/dashboard", getDashboard);

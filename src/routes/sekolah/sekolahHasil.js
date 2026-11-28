@@ -4,7 +4,7 @@
  */
 
 import { Router } from "express";
-import { getDetailHasil, simpanTinjauan } from "../../controllers/sekolah/sekolahSesi.js";
+import { getDetailHasil, simpanTinjauan } from "../../controllers/sekolah/sekolahHasil.js";
 
 const router = Router();
 

@@ -9,19 +9,19 @@ import {
   getDetailSesi,
   tambahSesi,
   updateSesi,
-  tutupSesi,
-  hapusSesi,
-  getHasilSesi
+  akhiriSesi,
+  hapusSesi
 } from "../../controllers/sekolah/sekolahSesi.js";
+import { getHasilSesi } from "../../controllers/sekolah/sekolahHasil.js";
 
 const router = Router();
 
 router.get("/", getDaftarSesi);
-router.post("/", tambahSesi);
 router.get("/:id", getDetailSesi);
+router.post("/", tambahSesi);
 router.patch("/:id", updateSesi);
+router.post("/:id/akhiri", akhiriSesi);
 router.delete("/:id", hapusSesi);
-router.post("/:id/tutup", tutupSesi);
 router.get("/:id/hasil", getHasilSesi);
 
 export default router;

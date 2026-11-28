@@ -124,7 +124,7 @@ function formatTinjauan(t) {
 export async function getDetailHasil(db, sekolahId, id) {
   const h = await cariHasil(db, sekolahId, id, {
     siswa: { select: { ...SELECT_SISWA, jenis_kelamin: true } },
-    sesi_skrining: { select: { id: true, kode: true, nama: true, waktu_mulai: true, waktu_selesai: true } },
+    sesi_skrining: { select: { id: true, kode: true, nama: true, status: true, tanggal_pelaksanaan: true } },
     tinjauan: true,
     hasil_kategori: {
       include: { kategori_asesmen: { select: { nama: true, urutan: true } } },
