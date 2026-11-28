@@ -93,8 +93,24 @@ export async function updateSekolah(req, res, next) {
 }
 
 /**
- * Handler penolakan operasi DELETE.
- * Memastikan fitur kelola sekolah tidak mengizinkan penghapusan (CRU tanpa Delete).
+ * DELETE /api/super-admin/sekolah/:id
+ * Menghapus sekolah permanen; ditolak (409) bila sekolah sudah memiliki sesi skrining.
+ */
+export async function hapusSekolah(req, res, next) {
+  try {
+    const id = validasiIdSekolah(req.params.id);
+    const data = await sekolahService.hapusSekolah(prisma, id);
+    return ApiResponse.success(res, {
+      message: "Sekolah berhasil dihapus permanen.",
+      data
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * Handler penolakan DELETE tanpa ID (hapus massal tidak diizinkan).
  */
 export function hapusSekolahDilarang(req, res, next) {
   return next(new AppError("Operasi hapus sekolah tidak diizinkan.", 405));

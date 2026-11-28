@@ -98,6 +98,39 @@ test("getDetailSiswa: siswa sekolah lain dianggap tidak ada (404)", async () => 
   assert.deepEqual(filter, { id: 77, sekolah_id: SEKOLAH_ID });
 });
 
+test("getDetailSiswa menyertakan riwayat skrining dari sesi sekolah yang sama", async () => {
+  let filterRiwayat;
+  const db = {
+    siswa: { findFirst: async () => barisSiswa() },
+    hasil_skrining: {
+      findMany: async ({ where }) => {
+        filterRiwayat = where;
+        return [
+          {
+            id: 9,
+            waktu_mulai: new Date("2026-11-10T01:00:00Z"),
+            waktu_selesai: new Date("2026-11-10T01:20:00Z"),
+            selesai: true,
+            sesi_skrining: { id: 3, kode: "ABC123", nama: "Skrining Kelas 4" }
+          }
+        ];
+      }
+    }
+  };
+  const hasil = await siswaService.getDetailSiswa(db, SEKOLAH_ID, 5);
+  assert.deepEqual(filterRiwayat, { siswa_id: 5, sesi_skrining: { sekolah_id: SEKOLAH_ID } });
+  assert.equal(hasil.nisn, "0123456789");
+  assert.deepEqual(hasil.riwayat_skrining, [
+    {
+      hasil_id: 9,
+      sesi: { id: 3, kode: "ABC123", nama: "Skrining Kelas 4" },
+      waktu_mulai: new Date("2026-11-10T01:00:00Z"),
+      waktu_selesai: new Date("2026-11-10T01:20:00Z"),
+      selesai: true
+    }
+  ]);
+});
+
 test("tambahSiswa menolak kelas milik sekolah lain (404)", async () => {
   let filterKelas;
   const db = {

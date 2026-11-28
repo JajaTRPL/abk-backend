@@ -314,28 +314,33 @@ test("PUT dan PATCH /api/super-admin/sekolah/:id memperbarui data sekolah", asyn
   }
 });
 
-test("DELETE /api/super-admin/sekolah/:id ditolak dengan 405 Method Not Allowed (CRU tanpa Delete)", async () => {
+test("DELETE /api/super-admin/sekolah tanpa ID (hapus massal) ditolak 405", async () => {
   const tokenAdmin = buatTestToken("SUPER_ADMIN", 1);
 
   await denganServer(async (baseUrl) => {
-    // 1. DELETE pada /:id
-    const resId = await fetch(`${baseUrl}/api/super-admin/sekolah/1`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${tokenAdmin}` }
-    });
-
-    assert.equal(resId.status, 405);
-    const bodyId = await resId.json();
-    assert.equal(bodyId.success, false);
-    assert.match(bodyId.message, /Operasi hapus sekolah tidak diizinkan/);
-
-    // 2. DELETE pada root /
     const resRoot = await fetch(`${baseUrl}/api/super-admin/sekolah`, {
       method: "DELETE",
       headers: { Authorization: `Bearer ${tokenAdmin}` }
     });
-
     assert.equal(resRoot.status, 405);
+    const body = await resRoot.json();
+    assert.match(body.message, /Operasi hapus sekolah tidak diizinkan/);
+  });
+});
+
+test("DELETE /api/super-admin/sekolah/:id menolak ID tidak valid dan hanya untuk Super Admin", async () => {
+  await denganServer(async (baseUrl) => {
+    const resId = await fetch(`${baseUrl}/api/super-admin/sekolah/abc`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${buatTestToken("SUPER_ADMIN", 1)}` }
+    });
+    assert.equal(resId.status, 400);
+
+    const resSekolah = await fetch(`${baseUrl}/api/super-admin/sekolah/1`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${buatTestToken("SEKOLAH", 1)}` }
+    });
+    assert.equal(resSekolah.status, 403);
   });
 });
 

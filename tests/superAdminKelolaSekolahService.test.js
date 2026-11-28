@@ -355,3 +355,48 @@ test("sekolahService.updateSekolah menangani error Prisma P2002 (unique constrai
     (err) => err.statusCode === 409 && /Username sudah digunakan oleh akun lain/.test(err.message)
   );
 });
+
+function dbHapus(sekolah, { gagal } = {}) {
+  const panggilan = [];
+  return {
+    panggilan,
+    sekolah: {
+      findUnique: async () => sekolah,
+      delete: (a) => (panggilan.push(["sekolah.delete", a.where]), "op-sekolah")
+    },
+    siswa: { deleteMany: (a) => (panggilan.push(["siswa.deleteMany", a.where]), "op-siswa") },
+    kelas: { deleteMany: (a) => (panggilan.push(["kelas.deleteMany", a.where]), "op-kelas") },
+    $transaction: async (ops) => {
+      panggilan.push(["transaction", ops]);
+      if (gagal) throw gagal;
+      return ops;
+    }
+  };
+}
+
+test("sekolahService.hapusSekolah: sekolah tidak ada menghasilkan 404", async () => {
+  await assert.rejects(sekolahService.hapusSekolah(dbHapus(null), 9), { statusCode: 404, message: "Data sekolah tidak ditemukan." });
+});
+
+test("sekolahService.hapusSekolah: sekolah yang sudah memiliki sesi ditolak 409 tanpa menghapus apa pun", async () => {
+  const db = dbHapus({ id: 3, nama: "SDN A", _count: { sesi_skrining: 2 } });
+  await assert.rejects(sekolahService.hapusSekolah(db, 3), { statusCode: 409, message: /Nonaktifkan sekolah/ });
+  assert.deepEqual(db.panggilan, []);
+});
+
+test("sekolahService.hapusSekolah menghapus siswa, kelas, lalu sekolah dalam satu transaksi", async () => {
+  const db = dbHapus({ id: 3, nama: "SDN A", _count: { sesi_skrining: 0 } });
+  const hasil = await sekolahService.hapusSekolah(db, 3);
+  assert.deepEqual(hasil, { id: 3, nama: "SDN A" });
+  assert.deepEqual(db.panggilan.slice(0, 3), [
+    ["siswa.deleteMany", { sekolah_id: 3 }],
+    ["kelas.deleteMany", { sekolah_id: 3 }],
+    ["sekolah.delete", { id: 3 }]
+  ]);
+  assert.deepEqual(db.panggilan[3], ["transaction", ["op-siswa", "op-kelas", "op-sekolah"]]);
+});
+
+test("sekolahService.hapusSekolah: sesi yang dibuat bersamaan (FK P2003) dipetakan ke 409", async () => {
+  const db = dbHapus({ id: 3, nama: "SDN A", _count: { sesi_skrining: 0 } }, { gagal: Object.assign(new Error("fk"), { code: "P2003" }) });
+  await assert.rejects(sekolahService.hapusSekolah(db, 3), { statusCode: 409 });
+});

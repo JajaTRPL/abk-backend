@@ -105,6 +105,16 @@ test("getDetailHasil menghitung skor maksimal dan tinjauan default", async () =>
             kategori_hasil: "Sedang",
             selesai: true
           }
+        ],
+        jawaban_siswa: [
+          {
+            pertanyaan: { id: 22, tes_skrining_id: 3, kategori_asesmen_id: 4, nomor_urut: 2, teks: "Butir dua" },
+            opsi_jawaban: { teks: "Sering", skor: 3 }
+          },
+          {
+            pertanyaan: { id: 21, tes_skrining_id: 3, kategori_asesmen_id: 4, nomor_urut: 1, teks: "Butir satu" },
+            opsi_jawaban: { teks: "Jarang", skor: 2 }
+          }
         ]
       })
     }
@@ -113,6 +123,13 @@ test("getDetailHasil menghitung skor maksimal dan tinjauan default", async () =>
   assert.equal(hasil.responden.nomor_hp, "0812");
   assert.equal(hasil.hasil_kategori[0].nama, "Depresi");
   assert.equal(hasil.hasil_tes[0].skor_maksimal, 7);
+  assert.deepEqual(
+    hasil.hasil_tes[0].jawaban.map((j) => [j.nomor_urut, j.pertanyaan, j.jawaban, j.skor]),
+    [
+      [1, "Butir satu", "Jarang", 2],
+      [2, "Butir dua", "Sering", 3]
+    ]
+  );
   assert.deepEqual(hasil.tinjauan, { status: "belum_ditinjau", catatan: null, updated_at: null });
 });
 

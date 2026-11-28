@@ -386,3 +386,38 @@ export async function updateSekolah(db, id, data) {
     throw err;
   }
 }
+
+/**
+ * Menghapus sekolah secara permanen, hanya bila sekolah belum pernah memiliki sesi skrining.
+ * Kelas dan siswa milik sekolah ikut terhapus; hasil skrining anak tidak pernah terhapus lewat jalur ini
+ * karena sekolah yang sudah memiliki sesi ditolak (409). Sekolah seperti itu dinonaktifkan saja.
+ *
+ * @param {object} db Prisma client
+ * @param {number} id ID sekolah
+ * @returns {Promise<{ id: number, nama: string }>}
+ */
+export async function hapusSekolah(db, id) {
+  const sekolah = await db.sekolah.findUnique({
+    where: { id },
+    include: { _count: { select: { sesi_skrining: true } } }
+  });
+  if (!sekolah) throw AppError.notFound("Data sekolah tidak ditemukan.");
+
+  const pesanAdaSesi =
+    "Sekolah sudah memiliki sesi skrining sehingga tidak dapat dihapus. Nonaktifkan sekolah sebagai gantinya.";
+  if ((sekolah._count?.sesi_skrining ?? 0) > 0) throw AppError.conflict(pesanAdaSesi);
+
+  try {
+    await db.$transaction([
+      db.siswa.deleteMany({ where: { sekolah_id: id } }),
+      db.kelas.deleteMany({ where: { sekolah_id: id } }),
+      db.sekolah.delete({ where: { id } })
+    ]);
+  } catch (err) {
+    // Sesi dibuat bersamaan setelah pengecekan di atas: FK Restrict menolak penghapusan.
+    if (err?.code === "P2003") throw AppError.conflict(pesanAdaSesi);
+    if (err?.code === "P2025") throw AppError.notFound("Data sekolah tidak ditemukan.");
+    throw err;
+  }
+  return { id: sekolah.id, nama: sekolah.nama };
+}

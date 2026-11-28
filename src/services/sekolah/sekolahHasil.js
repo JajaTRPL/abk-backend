@@ -142,8 +142,30 @@ export async function getDetailHasil(db, sekolahId, id) {
         }
       },
       orderBy: { tes_skrining: { level: "asc" } }
+    },
+    jawaban_siswa: {
+      select: {
+        pertanyaan: { select: { id: true, tes_skrining_id: true, kategori_asesmen_id: true, nomor_urut: true, teks: true } },
+        opsi_jawaban: { select: { teks: true, skor: true } }
+      }
     }
   });
+
+  // Jawaban per butir, dikelompokkan per instrumen dan diurutkan sesuai nomor butir.
+  const jawabanPerTes = new Map();
+  for (const j of h.jawaban_siswa ?? []) {
+    const list = jawabanPerTes.get(j.pertanyaan.tes_skrining_id) ?? [];
+    list.push({
+      pertanyaan_id: j.pertanyaan.id,
+      kategori_asesmen_id: j.pertanyaan.kategori_asesmen_id,
+      nomor_urut: j.pertanyaan.nomor_urut,
+      pertanyaan: j.pertanyaan.teks,
+      jawaban: j.opsi_jawaban.teks,
+      skor: j.opsi_jawaban.skor
+    });
+    jawabanPerTes.set(j.pertanyaan.tes_skrining_id, list);
+  }
+  for (const list of jawabanPerTes.values()) list.sort((x, y) => x.nomor_urut - y.nomor_urut);
 
   return {
     id: h.id,
@@ -185,7 +207,8 @@ export async function getDetailHasil(db, sekolahId, id) {
       deskripsi_hasil: t.deskripsi_hasil,
       rekomendasi_hasil: t.rekomendasi_hasil,
       selesai: t.selesai,
-      waktu_selesai: t.waktu_selesai
+      waktu_selesai: t.waktu_selesai,
+      jawaban: jawabanPerTes.get(t.tes_skrining_id) ?? []
     })),
     tinjauan: formatTinjauan(h.tinjauan)
   };

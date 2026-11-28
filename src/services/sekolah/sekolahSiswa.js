@@ -73,7 +73,29 @@ export async function getDaftarSiswa(db, sekolahId, { page = 1, limit = 10, sear
  * @param {number} id
  */
 export async function getDetailSiswa(db, sekolahId, id) {
-  return formatSiswa(await cariSiswa(db, sekolahId, id));
+  const siswa = formatSiswa(await cariSiswa(db, sekolahId, id));
+  // Riwayat skrining siswa ini, hanya dari sesi milik sekolah yang sama.
+  const riwayat = await db.hasil_skrining.findMany({
+    where: { siswa_id: id, sesi_skrining: { sekolah_id: sekolahId } },
+    select: {
+      id: true,
+      waktu_mulai: true,
+      waktu_selesai: true,
+      selesai: true,
+      sesi_skrining: { select: { id: true, kode: true, nama: true } }
+    },
+    orderBy: [{ waktu_mulai: "desc" }, { id: "desc" }]
+  });
+  return {
+    ...siswa,
+    riwayat_skrining: riwayat.map((h) => ({
+      hasil_id: h.id,
+      sesi: h.sesi_skrining,
+      waktu_mulai: h.waktu_mulai,
+      waktu_selesai: h.waktu_selesai,
+      selesai: h.selesai
+    }))
+  };
 }
 
 /**
