@@ -110,6 +110,41 @@ Tasks 1–3 (access, kelas, siswa) are done and committed (`da8616c`, `6ec6d20`,
 - [ ] **Step 7: Implement.** `kelas` comes from `siswa.kelas` with a one-line comment: current class, not class at screening time (Q21).
 - [ ] **Step 8: Run** `npm test` and `npm run test:db`. Expected: green except the known seed failure.
 
+### Task 6b: Detail hasil mengikuti Figma `school-hasil-individu`
+
+Spec: bagian "Revisi 2026-11-30" di bawah "Hasil Sesi Skrining". Aditif, tanpa migrasi; field lama tidak berubah.
+
+**Files:**
+- Modify: `src/services/sekolah/sekolahHasil.js` (`getDetailHasil`, fungsi murni baru)
+- Test: `tests/sekolahHasilService.test.js`, `tests/db/sekolahHasil.dbtest.js`
+
+**Interfaces:**
+- Consumes: `getDetailHasil(db, sekolahId, hasilId)` (Task 6).
+- Produces (`src/services/sekolah/sekolahHasil.js`, diekspor agar ekspor nanti memakai fungsi yang sama):
+  - `teksSkorTertinggi(jawaban: Array<{ kategori_asesmen_id: number, nomor_urut: number, skor: number, teks: string }>): Map<number, string>`: per domain, teks opsi pada jawaban dengan skor tertinggi; seri → `nomor_urut` terkecil. Pemanggil hanya mengirim jawaban Level 1.
+  - `perluTindakLanjut(hasil_kategori: Array<{ terindikasi: boolean }>): boolean | null`: `null` bila `hasil_kategori` kosong (Level 1 belum dikirim), selain itu `some(terindikasi)`. (Revisi saat implementasi: semula memakai `selesai`, tetapi itu membuat anak yang sedang mengisi Level 2 bernilai `null`.)
+- Bentuk respons baru:
+  - `sesi: { id, nama, kode, tanggal_pelaksanaan }`, dengan `tanggal_pelaksanaan` berupa string `"YYYY-MM-DD"` (kolom `@db.Date`; diformat dari bagian UTC agar tidak bergeser zona waktu).
+  - `hasil_kategori[]: { kategori: { id, nama, urutan }, skor_tertinggi, skor_tertinggi_teks, ambang_batas, terindikasi, deskripsi, rekomendasi }`, dengan `skor_tertinggi_teks: string | null`.
+  - `perlu_tindak_lanjut: boolean | null` di tingkat atas.
+
+- [ ] **Step 1: Unit test `teksSkorTertinggi`** di `tests/sekolahHasilService.test.js`:
+  - `"teksSkorTertinggi memilih teks jawaban berskor tertinggi per domain"`: domain 1 dengan skor `[2 "Jarang", 5 "Selalu", 3 "Kadang-kadang"]` → `"Selalu"`; domain 2 `[0 "Tidak sama sekali"]` → `"Tidak sama sekali"`.
+  - `"teksSkorTertinggi saat seri memakai nomor_urut terkecil"`: domain 4 `{nomor_urut: 6, skor: 2, teks: "Tidak tahu"}` dan `{nomor_urut: 5, skor: 2, teks: "Ya"}` (urutan masukan terbalik) → `"Ya"`.
+  - Domain tanpa jawaban tidak ada di Map (`.has(9) === false`).
+- [ ] **Step 2: Unit test `perluTindakLanjut`:** `([])` → `null`; `([{terindikasi:false},{terindikasi:true}])` → `true`; `([{terindikasi:false}])` → `false`. Plus `getDetailHasil` dengan `selesai: false` dan satu domain terindikasi → `perlu_tindak_lanjut === true`.
+- [ ] **Step 3: Perbarui test `getDetailHasil` yang ada:**
+  - `barisHasil()`: `sesi_skrining: { id: 7, nama: "Skrining", kode: "ABC234", tanggal_pelaksanaan: new Date("2026-11-24T00:00:00Z") }`; setiap `pertanyaan` di `jawaban_siswa` mendapat `kategori_asesmen_id`.
+  - Test "belum selesai": `d.sesi` deep-equal `{ id: 7, nama: "Skrining", kode: "ABC234", tanggal_pelaksanaan: "2026-11-24" }`; `d.perlu_tindak_lanjut === null`.
+  - Test "memetakan snapshot": `kategori_asesmen: { id: 3, nama: "Inatensi", urutan: 2 }`; jawaban L1 domain 3 berskor 2 berteks `"Ringan"` dan jawaban **L2** domain 3 berskor 4 berteks `"Selalu"`. Harapan: `skor_tertinggi_teks: "Ringan"` (jawaban Level 2 tidak ikut), `kategori.urutan: 2`, `d.perlu_tindak_lanjut === true`. Domain di `hasil_kategori` tanpa jawaban → `skor_tertinggi_teks: null`.
+  - Bentuk `jawaban[]` tetap sama (tanpa `kategori_asesmen_id`).
+- [ ] **Step 4: DB test** di `tests/db/sekolahHasil.dbtest.js`, perluas test yang ada: `inatensi.skor_tertinggi_teks` sama dengan `teks` opsi berskor 1 pada butir 3 (`"Sangat ringan"` di seed); `d.perlu_tindak_lanjut === true`; `d.sesi.kode === sesi.kode`; `inatensi.kategori.urutan === 2`.
+  - Tambah `"skor_tertinggi_teks mengikuti opsi yang dipilih, bukan angka skor"`: isi semua butir skor 0 kecuali butir 5 (Ide Menyakiti Diri, ya/tidak) dengan opsi `"Tidak tahu"` (skor 2), `submitLevel1` → domain itu `skor_tertinggi_teks === "Tidak tahu"`, bukan `"Ya"`.
+- [ ] **Step 5: Run** `npx tsx --test tests/sekolahHasilService.test.js`. Expected: FAIL (`teksSkorTertinggi is not a function`, field baru `undefined`).
+- [ ] **Step 6: Implement.** Query `getDetailHasil` menambah `kode`, `tanggal_pelaksanaan` di `sesi_skrining`, `urutan` di `kategori_asesmen`, dan `kategori_asesmen_id` di `pertanyaan` jawaban. Saring jawaban `tes.level === 1` sebelum memanggil `teksSkorTertinggi`. `skor_tertinggi_teks` diletakkan setelah `skor_tertinggi`.
+- [ ] **Step 7: Run** `npm test` dan `npm run test:db`. Expected: hijau, kecuali kegagalan seed yang sudah diketahui.
+- [ ] **Step 8: Berhenti untuk review user.** User yang melakukan commit (D31).
+
 ### Task 7: Docs
 
 **Files:** `README.md`, `postman/capstone-backend.postman_collection.json`
