@@ -320,7 +320,7 @@ export async function tambahTesSkrining(db, data, superAdminId = 1) {
 
   // 3. Pastikan super_admin_id valid
   let adminId = superAdminId;
-  const adminModel = db.super_admin || db.superAdmin;
+  const adminModel = db.super_admin;
   if (adminModel && typeof adminModel.findUnique === "function") {
     try {
       const admin = await adminModel.findUnique({ where: { id: superAdminId } });
@@ -434,6 +434,10 @@ export async function updateOverviewTesSkrining(db, id, data) {
     : null;
 
   if (data.kategori_asesmen_id !== undefined) {
+    if (level !== 2) {
+      throw AppError.badRequest("Domain hanya dapat ditautkan ke tes Level 2.");
+    }
+
     const domainBaru = await db.kategori_asesmen.findUnique({
       where: { id: data.kategori_asesmen_id }
     });
