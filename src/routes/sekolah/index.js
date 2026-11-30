@@ -8,6 +8,7 @@ import { verifyToken, authorizeRoles, cekSekolahAktif } from "../../middlewares/
 import kelasRoutes from "./sekolahKelas.js";
 import siswaRoutes from "./sekolahSiswa.js";
 import sesiRoutes from "./sekolahSesi.js";
+import hasilRoutes from "./sekolahHasil.js";
 import { getDaftarTes } from "../../controllers/sekolah/sekolahSesi.js";
 
 const router = Router();
@@ -18,5 +19,6 @@ router.use("/kelas", kelasRoutes);
 router.use("/siswa", siswaRoutes);
 router.get("/tes", getDaftarTes);
 router.use("/sesi", sesiRoutes);
+router.use("/hasil", hasilRoutes);
 
 export default router;
