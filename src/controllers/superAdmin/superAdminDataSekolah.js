@@ -50,15 +50,16 @@ export async function getDetailSesiSekolah(req, res, next) {
 export async function getHasilSesiSekolah(req, res, next) {
   try {
     const sekolahId = await sekolahDariRute(req);
-    const hasil = await hasilService.getHasilSesi(
+    const hasil = await hasilService.getDaftarHasil(
       prisma,
       sekolahId,
       validasiIdSesi(req.params.sesiId),
       validasiQueryDaftarHasil(req.query)
     );
+    // Bentuk respons sama dengan GET /api/sekolah/sesi/:id/hasil (rancangan Fagan).
     return ApiResponse.success(res, {
-      message: "Data hasil skrining berhasil dimuat.",
-      data: hasil.items,
+      message: "Data hasil sesi skrining berhasil dimuat.",
+      data: { sesi: hasil.sesi, items: hasil.items, tambahan: hasil.tambahan },
       meta: { pagination: hasil.pagination }
     });
   } catch (err) {

@@ -1,6 +1,7 @@
 /**
- * Rute Sekolah - Hasil Skrining dan Tinjauan. Dipasang pada /api/sekolah/hasil.
- * Autentikasi dan cek sekolah aktif dipasang di routes/sekolah/index.js.
+ * Rute Sekolah - Hasil Skrining. Dipasang pada /api/sekolah/hasil.
+ * Daftar hasil per sesi ada di routes/sekolah/sekolahSesi.js (GET /sesi/:id/hasil).
+ * Tinjauan belum ada di rancangan Fagan; sementara memakai versi ini.
  */
 
 import { Router } from "express";

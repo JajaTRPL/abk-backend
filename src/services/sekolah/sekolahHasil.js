@@ -1,53 +1,50 @@
 /**
- * Layanan Hasil Skrining dan Tinjauan untuk akun Sekolah.
+ * Layanan Hasil Sesi Skrining untuk akun Sekolah.
+ * Hasil dibatasi lewat sesi_skrining.sekolah_id; milik sekolah lain diperlakukan sebagai tidak ada (404).
  *
- * Hasil dibatasi lewat sesi_skrining.sekolah_id, bukan siswa.sekolah_id, sehingga hasil tetap milik
- * sekolah penyelenggara walaupun siswanya pindah sekolah (D23). Hasil dibaca dari snapshot yang
- * disimpan saat pengisian, tidak pernah dihitung ulang (D41).
- *
- * Catatan: `kelas` adalah kelas siswa saat ini; skema belum menyimpan kelas saat skrining (Q21).
+ * Bentuk respons mengikuti rancangan Fagan (getDaftarHasil/getDetailHasil) apa adanya. Data yang dipakai
+ * frontend tetapi belum ada di rancangan itu (tahap, tinjauan, skor maksimal, dsb.) dikumpulkan di kunci
+ * `tambahan`, sampai tersedia versi resminya. Tinjauan (simpanTinjauan) belum ada di rancangan Fagan.
  */
 
 import AppError from "../../utils/appError.js";
 
-const SELECT_SISWA = {
-  id: true,
-  nama: true,
-  nisn: true,
-  kelas: { select: { id: true, nama: true } }
-};
+const statusHasil = (selesai) => (selesai ? "selesai" : "belum_selesai");
 
 /** Instrumen Level 2 yang ditugaskan berarti siswa lanjut ke Level 2. */
-function tahapDari(hasilTes) {
-  return hasilTes.some((t) => t.tes_skrining.level === 2) ? "level2" : "level1";
+const tahapDari = (hasilTes) => (hasilTes.some((t) => t.tes_skrining.level === 2) ? "level2" : "level1");
+
+/**
+ * Nomor HP ke format https://wa.me/<nomor>: hanya angka, awalan 0 diganti 62.
+ * @param {string} nomor
+ * @returns {string}
+ */
+export function nomorWa(nomor) {
+  const angka = String(nomor).replace(/\D/g, "");
+  return angka.startsWith("0") ? `62${angka.slice(1)}` : angka;
 }
 
 /**
  * @param {object} db
  * @param {number} sekolahId
  * @param {number} sesiId
+ * @param {{ page: number, limit: number, search?: string, status?: "selesai" | "belum_selesai",
+ *   kelas_id?: number, terindikasi?: boolean, tinjauan?: string, tahap?: "level1" | "level2" }} params
  */
-async function pastikanSesiMilikSekolah(db, sekolahId, sesiId) {
-  const sesi = await db.sesi_skrining.findFirst({ where: { id: sesiId, sekolah_id: sekolahId }, select: { id: true } });
-  if (!sesi) throw AppError.notFound("Sesi tidak ditemukan.");
-}
+export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 10, search, status, kelas_id, terindikasi, tinjauan, tahap }) {
+  const sesi = await db.sesi_skrining.findFirst({
+    where: { id: sesiId, sekolah_id: sekolahId },
+    select: { id: true, nama: true, kode: true, status: true }
+  });
+  if (!sesi) throw AppError.notFound("Sesi skrining tidak ditemukan.");
 
-/**
- * Daftar hasil (peserta) satu sesi. Dipakai juga oleh layar pantau sesi.
- * @param {object} db
- * @param {number} sekolahId
- * @param {number} sesiId
- * @param {{ page: number, limit: number, search?: string, kelas_id?: number, status?: string,
- *   terindikasi?: boolean, tinjauan?: string, tahap?: string }} params
- */
-export async function getHasilSesi(db, sekolahId, sesiId, params) {
-  const { page = 1, limit = 10, search, kelas_id, status, terindikasi, tinjauan, tahap } = params;
-  await pastikanSesiMilikSekolah(db, sekolahId, sesiId);
+  const where = { sesi_skrining_id: sesiId };
+  if (status) where.selesai = status === "selesai";
+  if (search) where.siswa = { nama: { contains: search } };
 
+  // Filter tambahan (belum ada di rancangan Fagan).
   const and = [];
-  if (search) and.push({ siswa: { OR: [{ nama: { contains: search } }, { nisn: { contains: search } }] } });
   if (kelas_id !== undefined) and.push({ siswa: { kelas_id } });
-  if (status) and.push({ selesai: status === "selesai" });
   if (terindikasi === true) and.push({ hasil_kategori: { some: { terindikasi: true } } });
   if (terindikasi === false) and.push({ hasil_kategori: { none: { terindikasi: true } } });
   if (tinjauan === "belum_ditinjau") {
@@ -57,57 +54,107 @@ export async function getHasilSesi(db, sekolahId, sesiId, params) {
   }
   if (tahap === "level2") and.push({ hasil_tes: { some: { tes_skrining: { level: 2 } } } });
   if (tahap === "level1") and.push({ hasil_tes: { none: { tes_skrining: { level: 2 } } } });
+  if (and.length > 0) where.AND = and;
 
-  const where = { sesi_skrining_id: sesiId, ...(and.length > 0 ? { AND: and } : {}) };
-
-  const total = await db.hasil_skrining.count({ where });
-  const items = await db.hasil_skrining.findMany({
-    where,
-    include: {
-      siswa: { select: SELECT_SISWA },
-      tinjauan: { select: { status: true } },
-      hasil_kategori: {
-        select: { terindikasi: true, kategori_asesmen: { select: { nama: true, urutan: true } } },
-        orderBy: { kategori_asesmen: { urutan: "asc" } }
+  const [jumlah_peserta, total, items] = await Promise.all([
+    db.hasil_skrining.count({ where: { sesi_skrining_id: sesiId } }),
+    db.hasil_skrining.count({ where }),
+    db.hasil_skrining.findMany({
+      where,
+      select: {
+        id: true,
+        selesai: true,
+        nama_responden: true,
+        hubungan_responden: true,
+        waktu_mulai: true,
+        waktu_selesai: true,
+        siswa: { select: { id: true, nama: true, nisn: true, kelas: { select: { id: true, nama: true } } } },
+        tinjauan: { select: { status: true } },
+        hasil_kategori: {
+          select: { terindikasi: true, kategori_asesmen: { select: { nama: true, urutan: true } } },
+          orderBy: { kategori_asesmen: { urutan: "asc" } }
+        },
+        hasil_tes: { select: { tes_skrining: { select: { level: true } } } }
       },
-      hasil_tes: { select: { selesai: true, tes_skrining: { select: { level: true } } } }
-    },
-    orderBy: [{ siswa: { nama: "asc" } }, { id: "asc" }],
-    skip: (page - 1) * limit,
-    take: limit
-  });
+      orderBy: [{ created_at: "desc" }, { id: "desc" }],
+      skip: (page - 1) * limit,
+      take: limit
+    })
+  ]);
 
   return {
-    items: items.map((h) => {
-      const terindikasiList = h.hasil_kategori.filter((k) => k.terindikasi).map((k) => k.kategori_asesmen.nama);
-      return {
-        id: h.id,
-        siswa: h.siswa,
-        nama_responden: h.nama_responden,
-        hubungan_responden: h.hubungan_responden,
-        status: h.selesai ? "selesai" : "sedang_berjalan",
-        selesai: h.selesai,
-        level1_selesai: h.hasil_kategori.length > 0,
-        tahap: tahapDari(h.hasil_tes),
-        waktu_mulai: h.waktu_mulai,
-        waktu_selesai: h.waktu_selesai,
-        jumlah_domain_terindikasi: terindikasiList.length,
-        domain_terindikasi: terindikasiList,
-        tinjauan: h.tinjauan?.status ?? "belum_ditinjau"
-      };
-    }),
+    sesi: { ...sesi, jumlah_peserta },
+    items: items.map((h) => ({
+      id: h.id,
+      // Kelas saat ini, bukan kelas saat skrining; skema belum menyimpannya (Q21).
+      siswa: { nama: h.siswa.nama, kelas: h.siswa.kelas.nama },
+      status: statusHasil(h.selesai)
+    })),
+    // Data di luar rancangan Fagan, per id hasil. Kolom bawaan di atas tidak diubah.
+    tambahan: Object.fromEntries(
+      items.map((h) => {
+        const terindikasiList = (h.hasil_kategori ?? []).filter((k) => k.terindikasi).map((k) => k.kategori_asesmen.nama);
+        return [
+          h.id,
+          {
+            siswa_id: h.siswa.id,
+            nisn: h.siswa.nisn,
+            kelas_id: h.siswa.kelas.id,
+            selesai: h.selesai,
+            level1_selesai: (h.hasil_kategori ?? []).length > 0,
+            tahap: tahapDari(h.hasil_tes ?? []),
+            nama_responden: h.nama_responden,
+            hubungan_responden: h.hubungan_responden,
+            waktu_mulai: h.waktu_mulai,
+            waktu_selesai: h.waktu_selesai,
+            jumlah_domain_terindikasi: terindikasiList.length,
+            domain_terindikasi: terindikasiList,
+            tinjauan: h.tinjauan?.status ?? "belum_ditinjau"
+          }
+        ];
+      })
+    ),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 }
   };
 }
 
-async function cariHasil(db, sekolahId, id, include) {
-  const hasil = await db.hasil_skrining.findFirst({
-    where: { id, sesi_skrining: { sekolah_id: sekolahId } },
-    include
-  });
-  if (!hasil) throw AppError.notFound("Hasil skrining tidak ditemukan.");
-  return hasil;
+/** Nama lama, dipakai rute super admin. */
+export const getHasilSesi = getDaftarHasil;
+
+const TES = { select: { id: true, nama: true, level: true } };
+
+/**
+ * Teks opsi pada jawaban berskor tertinggi per domain ("Skor Domain Tertinggi"). Seri: nomor_urut terkecil.
+ * Teks diambil dari opsi yang dipilih, bukan dicari dari angka, karena satu skor bisa milik beberapa opsi
+ * ("Ya" dan "Tidak tahu" sama-sama 2). Pemanggil hanya mengirim jawaban Level 1.
+ * @param {Array<{ kategori_asesmen_id: number, nomor_urut: number, skor: number, teks: string }>} jawaban
+ * @returns {Map<number, string>}
+ */
+export function teksSkorTertinggi(jawaban) {
+  const terbaik = new Map();
+  for (const j of jawaban) {
+    const b = terbaik.get(j.kategori_asesmen_id);
+    if (!b || j.skor > b.skor || (j.skor === b.skor && j.nomor_urut < b.nomor_urut)) {
+      terbaik.set(j.kategori_asesmen_id, j);
+    }
+  }
+  return new Map([...terbaik].map(([id, j]) => [id, j.teks]));
 }
+
+/**
+ * true bila ada domain Level 1 terindikasi; null selama Level 1 belum dikirim (hasil_kategori kosong).
+ * Tidak memakai hasil_skrining.selesai: percobaan tetap belum selesai selama Level 2 berjalan,
+ * padahal tanda tindak lanjut sudah pasti sejak Level 1 dikirim.
+ * @param {Array<{ terindikasi: boolean }>} hasil_kategori
+ * @returns {boolean | null}
+ */
+export function perluTindakLanjut(hasil_kategori) {
+  if (hasil_kategori.length === 0) return null;
+  return hasil_kategori.some((k) => k.terindikasi);
+}
+
+/** Kolom @db.Date dibaca Prisma sebagai tengah malam UTC; format dari bagian UTC agar tanggal tidak bergeser. */
+const tanggal = (d) => (d ? d.toISOString().slice(0, 10) : null);
 
 function formatTinjauan(t) {
   return t
@@ -116,113 +163,130 @@ function formatTinjauan(t) {
 }
 
 /**
- * Detail satu hasil: responden, hasil per domain Level 1, hasil instrumen Level 2, dan tinjauan.
  * @param {object} db
  * @param {number} sekolahId
- * @param {number} id
+ * @param {number} hasilId
  */
-export async function getDetailHasil(db, sekolahId, id) {
-  const h = await cariHasil(db, sekolahId, id, {
-    siswa: { select: { ...SELECT_SISWA, jenis_kelamin: true } },
-    sesi_skrining: { select: { id: true, kode: true, nama: true, status: true, tanggal_pelaksanaan: true } },
-    tinjauan: true,
-    hasil_kategori: {
-      include: { kategori_asesmen: { select: { nama: true, urutan: true } } },
-      orderBy: { kategori_asesmen: { urutan: "asc" } }
-    },
-    hasil_tes: {
-      include: {
-        tes_skrining: {
-          select: {
-            id: true,
-            nama: true,
-            level: true,
-            pertanyaan: { where: { aktif: true }, select: { opsi_jawaban: { select: { skor: true } } } }
-          }
-        }
+export async function getDetailHasil(db, sekolahId, hasilId) {
+  const h = await db.hasil_skrining.findFirst({
+    where: { id: hasilId, sesi_skrining: { sekolah_id: sekolahId } },
+    include: {
+      siswa: { select: { id: true, nama: true, nisn: true, jenis_kelamin: true, kelas: { select: { id: true, nama: true } } } },
+      sesi_skrining: { select: { id: true, nama: true, kode: true, status: true, tanggal_pelaksanaan: true } },
+      tinjauan: true,
+      hasil_kategori: {
+        include: { kategori_asesmen: { select: { id: true, nama: true, urutan: true } } },
+        orderBy: { kategori_asesmen: { urutan: "asc" } }
       },
-      orderBy: { tes_skrining: { level: "asc" } }
-    },
-    jawaban_siswa: {
-      select: {
-        pertanyaan: { select: { id: true, tes_skrining_id: true, kategori_asesmen_id: true, nomor_urut: true, teks: true } },
-        opsi_jawaban: { select: { teks: true, skor: true } }
+      hasil_tes: {
+        include: {
+          tes_skrining: {
+            select: {
+              ...TES.select,
+              // Tambahan: untuk skor maksimal instrumen.
+              pertanyaan: { where: { aktif: true }, select: { opsi_jawaban: { select: { skor: true } } } }
+            }
+          }
+        },
+        orderBy: { id: "asc" }
+      },
+      jawaban_siswa: {
+        include: {
+          pertanyaan: { select: { nomor_urut: true, teks: true, kategori_asesmen_id: true, tes_skrining: TES } },
+          opsi_jawaban: { select: { label: true, teks: true, skor: true } }
+        }
       }
     }
   });
+  if (!h) throw AppError.notFound("Hasil skrining tidak ditemukan.");
 
-  // Jawaban per butir, dikelompokkan per instrumen dan diurutkan sesuai nomor butir.
-  const jawabanPerTes = new Map();
-  for (const j of h.jawaban_siswa ?? []) {
-    const list = jawabanPerTes.get(j.pertanyaan.tes_skrining_id) ?? [];
-    list.push({
-      pertanyaan_id: j.pertanyaan.id,
-      kategori_asesmen_id: j.pertanyaan.kategori_asesmen_id,
-      nomor_urut: j.pertanyaan.nomor_urut,
-      pertanyaan: j.pertanyaan.teks,
-      jawaban: j.opsi_jawaban.teks,
-      skor: j.opsi_jawaban.skor
-    });
-    jawabanPerTes.set(j.pertanyaan.tes_skrining_id, list);
-  }
-  for (const list of jawabanPerTes.values()) list.sort((x, y) => x.nomor_urut - y.nomor_urut);
+  const jawaban = h.jawaban_siswa
+    .map((j) => ({ tes: j.pertanyaan.tes_skrining, nomor_urut: j.pertanyaan.nomor_urut, teks: j.pertanyaan.teks, opsi: j.opsi_jawaban }))
+    .sort((a, b) => a.tes.level - b.tes.level || a.tes.id - b.tes.id || a.nomor_urut - b.nomor_urut);
+
+  const teksTertinggi = teksSkorTertinggi(
+    h.jawaban_siswa
+      .filter((j) => j.pertanyaan.tes_skrining.level === 1)
+      .map((j) => ({
+        kategori_asesmen_id: j.pertanyaan.kategori_asesmen_id,
+        nomor_urut: j.pertanyaan.nomor_urut,
+        skor: j.opsi_jawaban.skor,
+        teks: j.opsi_jawaban.teks
+      }))
+  );
+
+  const s = h.sesi_skrining;
 
   return {
     id: h.id,
-    siswa: h.siswa,
-    sesi: h.sesi_skrining,
+    // Kelas saat ini, bukan kelas saat skrining; skema belum menyimpannya (Q21).
+    siswa: { nama: h.siswa.nama, nisn: h.siswa.nisn, kelas: h.siswa.kelas.nama },
+    sesi: { id: s.id, nama: s.nama, kode: s.kode, tanggal_pelaksanaan: tanggal(s.tanggal_pelaksanaan) },
     responden: {
       nama: h.nama_responden,
+      hubungan: h.hubungan_responden,
       nomor_hp: h.nomor_hp_responden,
-      hubungan: h.hubungan_responden
+      nomor_wa: nomorWa(h.nomor_hp_responden)
     },
-    waktu_persetujuan: h.waktu_persetujuan,
+    status: statusHasil(h.selesai),
     waktu_mulai: h.waktu_mulai,
     waktu_selesai: h.waktu_selesai,
-    selesai: h.selesai,
-    status: h.selesai ? "selesai" : "sedang_berjalan",
-    tahap: tahapDari(h.hasil_tes),
     kesimpulan: h.kesimpulan,
+    perlu_tindak_lanjut: perluTindakLanjut(h.hasil_kategori),
     hasil_kategori: h.hasil_kategori.map((k) => ({
-      kategori_asesmen_id: k.kategori_asesmen_id,
-      nama: k.kategori_asesmen.nama,
-      urutan: k.kategori_asesmen.urutan,
+      kategori: k.kategori_asesmen,
       skor_tertinggi: k.skor_tertinggi,
+      skor_tertinggi_teks: teksTertinggi.get(k.kategori_asesmen.id) ?? null,
       ambang_batas: k.ambang_batas,
       terindikasi: k.terindikasi,
       deskripsi: k.deskripsi,
       rekomendasi: k.rekomendasi
     })),
-    hasil_tes: h.hasil_tes.map((t) => ({
-      tes_skrining_id: t.tes_skrining_id,
-      nama: t.tes_skrining.nama,
-      level: t.tes_skrining.level,
-      total_skor: t.total_skor,
-      // Skor maksimal = jumlah skor opsi tertinggi tiap butir aktif.
-      skor_maksimal: t.tes_skrining.pertanyaan.reduce(
-        (n, p) => n + Math.max(0, ...p.opsi_jawaban.map((o) => o.skor)),
-        0
-      ),
-      kategori_hasil: t.kategori_hasil,
-      deskripsi_hasil: t.deskripsi_hasil,
-      rekomendasi_hasil: t.rekomendasi_hasil,
-      selesai: t.selesai,
-      waktu_selesai: t.waktu_selesai,
-      jawaban: jawabanPerTes.get(t.tes_skrining_id) ?? []
-    })),
-    tinjauan: formatTinjauan(h.tinjauan)
+    hasil_tes: h.hasil_tes
+      .filter((t) => t.tes_skrining.level !== 1)
+      .map((t) => ({
+        tes: { id: t.tes_skrining.id, nama: t.tes_skrining.nama },
+        selesai: t.selesai,
+        total_skor: t.total_skor,
+        kategori_hasil: t.kategori_hasil,
+        deskripsi_hasil: t.deskripsi_hasil,
+        rekomendasi_hasil: t.rekomendasi_hasil
+      })),
+    jawaban,
+    // Data di luar rancangan Fagan. Kolom bawaan di atas tidak diubah.
+    tambahan: {
+      siswa_id: h.siswa.id,
+      jenis_kelamin: h.siswa.jenis_kelamin,
+      kelas_id: h.siswa.kelas.id,
+      sesi_status: s.status,
+      selesai: h.selesai,
+      tahap: tahapDari(h.hasil_tes),
+      waktu_persetujuan: h.waktu_persetujuan,
+      tinjauan: formatTinjauan(h.tinjauan),
+      // Skor maksimal instrumen Level 2 per id tes = jumlah skor opsi tertinggi tiap butir aktif.
+      skor_maksimal: Object.fromEntries(
+        h.hasil_tes
+          .filter((t) => t.tes_skrining.level !== 1)
+          .map((t) => [
+            t.tes_skrining.id,
+            (t.tes_skrining.pertanyaan ?? []).reduce((n, p) => n + Math.max(0, ...p.opsi_jawaban.map((o) => o.skor)), 0)
+          ])
+      )
+    }
   };
 }
 
 /**
  * Menyimpan (upsert) satu tinjauan per hasil. Hanya untuk hasil yang sudah selesai.
+ * Belum ada di rancangan Fagan; sementara memakai versi ini.
  * @param {object} db
  * @param {number} sekolahId
  * @param {number} id
  * @param {{ status: string, catatan: string | null }} data
  */
 export async function simpanTinjauan(db, sekolahId, id, data) {
-  const hasil = await cariHasil(db, sekolahId, id);
+  const hasil = await db.hasil_skrining.findFirst({ where: { id, sesi_skrining: { sekolah_id: sekolahId } } });
+  if (!hasil) throw AppError.notFound("Hasil skrining tidak ditemukan.");
   if (!hasil.selesai) throw AppError.conflict("Hasil skrining belum selesai.");
 
   const t = await db.tinjauan.upsert({

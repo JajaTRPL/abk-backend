@@ -12,16 +12,16 @@ import {
   akhiriSesi,
   hapusSesi
 } from "../../controllers/sekolah/sekolahSesi.js";
-import { getHasilSesi } from "../../controllers/sekolah/sekolahHasil.js";
+import { getDaftarHasil } from "../../controllers/sekolah/sekolahHasil.js";
 
 const router = Router();
 
 router.get("/", getDaftarSesi);
 router.get("/:id", getDetailSesi);
+router.get("/:id/hasil", getDaftarHasil);
 router.post("/", tambahSesi);
 router.patch("/:id", updateSesi);
 router.post("/:id/akhiri", akhiriSesi);
 router.delete("/:id", hapusSesi);
-router.get("/:id/hasil", getHasilSesi);
 
 export default router;

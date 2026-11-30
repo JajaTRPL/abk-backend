@@ -156,6 +156,63 @@ An unfinished result returns what exists so far (answers, no `hasil_kategori`).
 - `kelas` is the student's **current** class, taken from the participant's student row; the schema
   does not store the class at screening time (Q21, open). Commented in the code.
 
+### Revisi 2026-11-30: detail hasil mengikuti Figma `school-hasil-individu` (Task 6b)
+
+Perubahan kecil, aditif, tanpa migrasi. Field lama tetap ada.
+
+Tambahan pada `GET /hasil/:id`:
+- `sesi.kode` dan `sesi.tanggal_pelaksanaan`, untuk kartu atas dan breadcrumb
+  "Hasil Sesi > ABC123 > Nama Siswa".
+- `hasil_kategori[].kategori.urutan`, untuk penomoran Romawi (I, II, ...) di frontend.
+- `hasil_kategori[].skor_tertinggi_teks`: teks opsi yang dipilih orang tua pada jawaban dengan skor
+  tertinggi di domain itu. Contoh: jawaban domain 2, 5, 3, 5 menghasilkan `skor_tertinggi: 5` dan
+  `skor_tertinggi_teks: "Selalu"`. Bila seri, dipakai butir dengan `nomor_urut` terkecil. Domain tanpa
+  jawaban: `null`. Teks diambil dari opsi yang benar-benar dipilih, bukan dicari dari angka skor,
+  karena satu skor bisa milik beberapa opsi (seed: "Ya" dan "Tidak tahu" sama-sama 2).
+- `perlu_tindak_lanjut`: `true` bila ada domain Level 1 dengan `terindikasi: true`, `false` bila tidak
+  ada, `null` selama Level 1 belum dikirim (`hasil_kategori` kosong). Bukan dari `status`: anak yang
+  sedang mengerjakan Level 2 masih `belum_selesai`, tetapi tandanya sudah pasti `true` sejak Level 1
+  dikirim. Dihitung dari `hasil_kategori`, bukan dari `kesimpulan` atau
+  `hasil_tes`, karena domain terindikasi tanpa instrumen Level 2 (seed: Somatik, Ide Menyakiti Diri)
+  tidak menghasilkan baris Level 2.
+
+Pemetaan di frontend:
+- Kolom "Keterangan" Level 1: `terindikasi` → "Perlu Tindak Lanjut" / "Tidak Perlu Tindak Lanjut".
+- Kartu atas: `perlu_tindak_lanjut: true` → "Memerlukan Tindak Lanjut"; `false` → "Tidak Memerlukan
+  Tindak Lanjut", dan rekomendasi disembunyikan.
+- Bagian Level 2: judul "Level 2: <hasil_tes[].tes.nama>"; tabel No, Pertanyaan, Jawaban, Skor dari
+  `jawaban[]` (`nomor_urut`, `teks`, `opsi.teks`, `opsi.skor`) yang dikelompokkan per `tes.id`; Total
+  Skor Mentah dan Kategori Hasil dari `hasil_tes[]`. Level 2 tidak punya skor domain tertinggi.
+
+Approaches untuk `skor_tertinggi_teks`:
+1. **Dihitung saat dibaca (dipilih).** Tanpa migrasi. Teks tetap stabil karena opsi yang sudah dijawab
+   tidak bisa diganti Super Admin (`superAdminPertanyaanSkrining.js` hanya mengganti opsi bila belum
+   dijawab) dan `jawaban_siswa → opsi_jawaban` memakai `onDelete: Restrict`. Logikanya ditaruh di satu
+   fungsi murni agar ekspor nanti memakai fungsi yang sama.
+2. Disalin ke `hasil_kategori` saat `submitLevel1`. Paling sesuai D41, tetapi butuh migrasi dan
+   backfill untuk hasil yang sama. Bisa ditambahkan nanti tanpa mengubah respons API.
+
+Format tanggal: `sesi.tanggal_pelaksanaan` dikirim sebagai `"YYYY-MM-DD"` (ISO 8601), sama dengan
+`GET /sesi`. Frontend yang memformat untuk tampilan, misalnya "24 November 2026" lewat
+`toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })`.
+
+Batasan yang diketahui (diterima, dicatat untuk ekspor): `skor_tertinggi` adalah snapshot saat Level 1
+dikirim dan hanya membaca butir yang aktif saat itu, sedangkan `skor_tertinggi_teks` dihitung saat dibaca
+dari semua jawaban Level 1 yang tersimpan. Bila Super Admin menonaktifkan butir yang sudah dijawab
+sebelum orang tua menekan kirim, teks bisa milik jawaban berskor lebih tinggi dari `skor_tertinggi`.
+Dalam alur normal ini tidak terjadi. Bila perlu, perbaikannya: pilih teks dari jawaban yang skornya sama
+dengan `skor_tertinggi` tersimpan.
+
+Bukan pekerjaan backend:
+- Teks "Rekomendasi Langkah Selanjutnya": tidak dibuat di backend. Deskripsi dan rekomendasi tetap
+  berasal dari isian Super Admin (`hasil_kategori[].deskripsi/rekomendasi`,
+  `hasil_tes[].deskripsi_hasil/rekomendasi_hasil`) dan tetap dikirim.
+- Prorata dan T-Score (ditunda), "Tanya AI Asisten" (tidak dikerjakan), Ekspor dan Impor (dirancang
+  terpisah).
+
+Testing: test service untuk keempat field (termasuk seri, "Tidak tahu" vs "Ya", `belum_selesai`), dan
+DB test bahwa `skor_tertinggi_teks` sama dengan opsi yang dipilih.
+
 ## Testing
 
 - Route tests with a mock `db` (pattern of `tests/sekolahSiswaRoutes.test.js`): wrong role 403,

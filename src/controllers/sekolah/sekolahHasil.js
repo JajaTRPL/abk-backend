@@ -1,6 +1,7 @@
 /**
- * Controller Rute Sekolah - Hasil Skrining, Tinjauan, dan Dashboard.
+ * Controller Rute Sekolah - Hasil Sesi Skrining, Tinjauan, dan Dashboard.
  * sekolah_id selalu diambil dari token (req.user.id), tidak pernah dari body atau URL.
+ * getDaftarHasil/getDetailHasil mengikuti rancangan Fagan; dashboard dan tinjauan belum ada di sana.
  */
 
 import ApiResponse from "../../utils/apiResponse.js";
@@ -21,14 +22,14 @@ export async function getDashboard(req, res, next) {
 }
 
 /** GET /api/sekolah/sesi/:id/hasil */
-export async function getHasilSesi(req, res, next) {
+export async function getDaftarHasil(req, res, next) {
   try {
-    const id = validasiIdSesi(req.params.id);
+    const sesiId = validasiIdSesi(req.params.id);
     const params = validasiQueryDaftarHasil(req.query);
-    const hasil = await hasilService.getHasilSesi(prisma, req.user.id, id, params);
+    const hasil = await hasilService.getDaftarHasil(prisma, req.user.id, sesiId, params);
     return ApiResponse.success(res, {
-      message: "Data hasil skrining berhasil dimuat.",
-      data: hasil.items,
+      message: "Data hasil sesi skrining berhasil dimuat.",
+      data: { sesi: hasil.sesi, items: hasil.items, tambahan: hasil.tambahan },
       meta: { pagination: hasil.pagination }
     });
   } catch (err) {

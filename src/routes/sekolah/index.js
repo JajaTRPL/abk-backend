@@ -21,6 +21,6 @@ router.use("/siswa", siswaRoutes);
 router.get("/tes", getDaftarTes);
 router.use("/sesi", sesiRoutes);
 router.use("/hasil", hasilRoutes);
-router.get("/dashboard", getDashboard);
+router.get("/dashboard", getDashboard); // Belum ada di rancangan Fagan.
 
 export default router;
