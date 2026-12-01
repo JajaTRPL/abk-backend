@@ -141,7 +141,6 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
 
   return {
     id: h.id,
-    // Kelas saat ini, bukan kelas saat skrining; skema belum menyimpannya (Q21).
     siswa: { nama: h.siswa.nama, nisn: h.siswa.nisn, kelas: h.siswa.kelas.nama },
     sesi: { id: s.id, nama: s.nama, kode: s.kode, tanggal_pelaksanaan: tanggal(s.tanggal_pelaksanaan) },
     responden: {

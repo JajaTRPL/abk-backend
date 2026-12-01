@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Capstone Backend - Skrining ABK",
-    "description": "Dokumentasi API backend skrining SD.\n\n**Isi:** health check, autentikasi (Super Admin & Sekolah), alur skrining publik untuk orang tua/wali, dan pengelolaan Super Admin (dashboard, sekolah, tes skrining, pertanyaan, pemetaan, penilaian, interpretasi).\n\n## Cara pakai\n\n1. Jalankan server: `npm run dev` (default `http://localhost:5000`).\n2. Isi variabel koleksi `identifier` dan `password` (lihat `SEED_PASSWORD` di `.env` Anda).\n3. Jalankan request berurutan dari atas ke bawah. Setiap request menyimpan nilai yang dibutuhkan request berikutnya (token, kode sesi, id siswa) ke variabel koleksi secara otomatis.\n\n## Bentuk respons\n\nSukses: `{ \"success\": true, \"message\": \"...\", \"data\": { ... } }`\n\nGagal: `{ \"success\": false, \"message\": \"...\", \"details\": { ... } }`\n\n## Catatan\n\n- Alur skrining publik **tidak** memakai login. Satu percobaan pengisian dialamatkan lewat `token` berbentuk UUID, bukan id berurut.\n- Skor opsi jawaban tidak pernah dikirim ke peserta.\n- Impor ke Hoppscotch: *Collections -> Import -> Postman*. Script penyimpan variabel tidak terbawa, jadi di Hoppscotch isi variabel secara manual.",
+    "description": "Dokumentasi API backend skrining SD.\n\n**Isi:** health check, autentikasi (Super Admin & Sekolah), alur skrining publik untuk orang tua/wali, modul Sekolah (kelas, siswa, sesi, hasil skrining), dan pengelolaan Super Admin (dashboard, sekolah, sesi, tes skrining, pertanyaan, pemetaan, penilaian, interpretasi).\n\n## Cara pakai\n\n1. Jalankan server: `npm run dev` (default `http://localhost:5000`).\n2. Isi variabel koleksi `identifier` dan `password` (lihat `SEED_PASSWORD` di `.env` Anda).\n3. Jalankan request berurutan dari atas ke bawah. Setiap request menyimpan nilai yang dibutuhkan request berikutnya (token, kode sesi, id siswa) ke variabel koleksi secara otomatis.\n\n## Bentuk respons\n\nSukses: `{ \"success\": true, \"message\": \"...\", \"data\": { ... } }`\n\nGagal: `{ \"success\": false, \"message\": \"...\", \"details\": { ... } }`\n\n## Catatan\n\n- Alur skrining publik **tidak** memakai login. Satu percobaan pengisian dialamatkan lewat `token` berbentuk UUID, bukan id berurut.\n- Skor opsi jawaban tidak pernah dikirim ke peserta.\n- Impor ke Hoppscotch: *Collections -> Import -> Postman*. Script penyimpan variabel tidak terbawa, jadi di Hoppscotch isi variabel secara manual.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -100,6 +100,48 @@
       "value": "",
       "type": "string",
       "description": "Id rentang skor Level 2. Terisi otomatis oleh Konfigurasi Penilaian/Tambah Rentang."
+    },
+    {
+      "key": "identifier_sekolah",
+      "value": "sd_demo",
+      "type": "string",
+      "description": "Username atau email akun sekolah. Akun demo dibuat oleh `npm run db:seed`."
+    },
+    {
+      "key": "token_sekolah",
+      "value": "",
+      "type": "string",
+      "description": "Terisi otomatis oleh Sekolah → Login Sekolah."
+    },
+    {
+      "key": "kelas_id",
+      "value": "",
+      "type": "string",
+      "description": "Terisi otomatis oleh Daftar/Tambah Kelas."
+    },
+    {
+      "key": "sekolah_siswa_id",
+      "value": "",
+      "type": "string",
+      "description": "Id siswa untuk folder Sekolah (terpisah dari siswa_id alur publik)."
+    },
+    {
+      "key": "sekolah_tes_id",
+      "value": "",
+      "type": "string",
+      "description": "Id tes Level 1 untuk Buat Sesi. Terisi otomatis oleh Daftar Tes Level 1."
+    },
+    {
+      "key": "sesi_id",
+      "value": "",
+      "type": "string",
+      "description": "Terisi otomatis oleh Daftar/Buat Sesi."
+    },
+    {
+      "key": "hasil_id",
+      "value": "",
+      "type": "string",
+      "description": "Id hasil skrining satu siswa. Terisi otomatis oleh Daftar Hasil Sesi."
     }
   ],
   "item": [
@@ -108,7 +150,7 @@
       "description": "Pemeriksaan kesehatan server dan database.",
       "item": [
         {
-          "name": "Health Check",
+          "name": "GET Health Check",
           "request": {
             "method": "GET",
             "header": [],
@@ -133,7 +175,7 @@
       "description": "Login multi-tabel untuk Super Admin dan Sekolah. Token dikirim lewat body respons sekaligus cookie HTTP-only bernama `token`.",
       "item": [
         {
-          "name": "Login",
+          "name": "POST Login",
           "event": [
             {
               "listen": "test",
@@ -177,7 +219,7 @@
           "response": []
         },
         {
-          "name": "Profil Saya",
+          "name": "GET Profil Saya",
           "request": {
             "method": "GET",
             "header": [
@@ -202,7 +244,7 @@
           "response": []
         },
         {
-          "name": "Logout",
+          "name": "POST Logout",
           "request": {
             "method": "POST",
             "header": [],
@@ -228,7 +270,7 @@
       "description": "Alur pengisian skrining tanpa login, berurutan dari kode sesi sampai bagian lanjutan selesai.\n\nJalankan request pada folder ini dari atas ke bawah: tiap request mengisi variabel yang dipakai request berikutnya.",
       "item": [
         {
-          "name": "1. Validasi Kode Sesi",
+          "name": "1. POST Validasi Kode Sesi",
           "event": [
             {
               "listen": "test",
@@ -274,7 +316,7 @@
           "response": []
         },
         {
-          "name": "2. Cari Siswa",
+          "name": "2. GET Cari Siswa",
           "event": [
             {
               "listen": "test",
@@ -319,7 +361,7 @@
           "response": []
         },
         {
-          "name": "3. Konfirmasi Data Anak",
+          "name": "3. GET Konfirmasi Data Anak",
           "request": {
             "method": "GET",
             "header": [],
@@ -343,7 +385,7 @@
           "response": []
         },
         {
-          "name": "4. Mulai Skrining (Persetujuan)",
+          "name": "4. POST Mulai Skrining (Persetujuan)",
           "event": [
             {
               "listen": "test",
@@ -388,7 +430,7 @@
           "response": []
         },
         {
-          "name": "5. Daftar Pertanyaan Skrining Awal",
+          "name": "5. GET Daftar Pertanyaan Skrining Awal",
           "event": [
             {
               "listen": "test",
@@ -429,7 +471,7 @@
           "response": []
         },
         {
-          "name": "6. Simpan Jawaban (Autosave)",
+          "name": "6. PUT Simpan Jawaban (Autosave)",
           "request": {
             "method": "PUT",
             "header": [
@@ -460,7 +502,7 @@
           "response": []
         },
         {
-          "name": "7. Kirim Skrining Awal",
+          "name": "7. POST Kirim Skrining Awal",
           "request": {
             "method": "POST",
             "header": [],
@@ -482,7 +524,7 @@
           "response": []
         },
         {
-          "name": "8. Dashboard Bagian Lanjutan",
+          "name": "8. GET Dashboard Bagian Lanjutan",
           "event": [
             {
               "listen": "test",
@@ -523,7 +565,7 @@
           "response": []
         },
         {
-          "name": "9. Daftar Pertanyaan Bagian Lanjutan",
+          "name": "9. GET Daftar Pertanyaan Bagian Lanjutan",
           "event": [
             {
               "listen": "test",
@@ -566,7 +608,7 @@
           "response": []
         },
         {
-          "name": "10. Kirim Bagian Lanjutan",
+          "name": "10. POST Kirim Bagian Lanjutan",
           "request": {
             "method": "POST",
             "header": [],
@@ -585,21 +627,793 @@
                 "submit"
               ]
             },
-            "description": "Layar 12-13, 16-17. Mengirim satu bagian lanjutan dan membuka bagian berikutnya.\n\nTotal skor bagian ini disimpan, lalu bagian berikutnya berubah dari `terkunci` menjadi `aktif`.\n\n**Respons 200:**\n\n- `selesai: false` -> masih ada bagian lain, kembali ke request 8\n- `selesai: true` -> seluruh pengisian selesai dan percobaan ditutup\n\n**Error:** `400` masih ada butir belum dijawab, bagian sudah pernah dikirim, atau bagian sebelumnya belum selesai. `404` bagian tidak ditugaskan."
+            "description": "Layar 12-13, 16-17. Mengirim satu bagian lanjutan dan membuka bagian berikutnya.\n\nServer menghitung hasil sesuai `metode_skoring` instrumen (total, rata-rata, prorata, T-Score lewat tabel konversi, atau per item), mencocokkan kategori dari rentang penilaian, lalu menyimpan snapshot-nya. Hasil hitung tidak dikirim ke orang tua; sekolah melihatnya di *Sekolah → Hasil Skrining → GET Detail Hasil Siswa*.\n\n**Respons 200:**\n\n- `selesai: false` -> masih ada bagian lain, kembali ke request 8\n- `selesai: true` -> seluruh pengisian selesai dan percobaan ditutup\n\n**Error:** `400` masih ada butir belum dijawab, bagian sudah pernah dikirim, atau bagian sebelumnya belum selesai. `404` bagian tidak ditugaskan. `500` konfigurasi instrumen rusak (misalnya tabel konversi T-Score tidak memuat skor yang didapat)."
           },
           "response": []
         }
       ]
     },
     {
+      "name": "Sekolah",
+      "description": "Seluruh endpoint butuh token role `SEKOLAH` yang aktif: jalankan *POST Login Sekolah* lebih dulu (menyimpan `token_sekolah`).\n\nData dibatasi ke sekolah yang login; data milik sekolah lain dibalas `404`.\n\nUrutan yang disarankan: Kelas → Siswa → Sesi Skrining (*POST Buat Sesi* mengisi `kode_sesi`) → jalankan folder *Skrining Publik* → Hasil Skrining.\n\nRequest tulis benar-benar mengubah database. Jalankan di database pengembangan.",
+      "item": [
+        {
+          "name": "POST Login Sekolah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "if (pm.response.code === 200 && body.data && body.data.token) {",
+                  "  pm.collectionVariables.set(\"token_sekolah\", body.data.token);",
+                  "  console.log(\"token_sekolah tersimpan, role:\", body.data.role);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{identifier_sekolah}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Endpoint yang sama dengan *Autentikasi → POST Login*, tetapi memakai akun sekolah (`identifier_sekolah`, default `sd_demo`) dan menyimpan token ke `token_sekolah`.\n\nToken Super Admin di `auth_token` tidak tertimpa, jadi kedua folder bisa dipakai bergantian."
+          },
+          "response": []
+        },
+        {
+          "name": "Kelas",
+          "item": [
+            {
+              "name": "GET Daftar Kelas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/kelas",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "kelas"
+                  ],
+                  "query": [
+                    {
+                      "key": "tahun_ajaran",
+                      "value": "2026/2027",
+                      "description": "YYYY/YYYY",
+                      "disabled": true
+                    },
+                    {
+                      "key": "tingkat",
+                      "value": "4",
+                      "description": "1-6",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Seluruh kelas milik sekolah yang login, beserta `jumlah_siswa`. Tanpa paginasi.\n\n**Query (opsional):** `tahun_ajaran` (format `YYYY/YYYY`, tahun berurutan), `tingkat` (1-6). Nilai salah → 400.\n\nScript menyimpan kelas pertama ke `kelas_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST Tambah Kelas",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"5B\",\n  \"tingkat\": 5,\n  \"tahun_ajaran\": \"2026/2027\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/kelas",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "kelas"
+                  ]
+                },
+                "description": "**Body (semua wajib):** `nama` (maks 20 karakter), `tingkat` (1-6), `tahun_ajaran` (`YYYY/YYYY`, contoh `2026/2027`).\n\n**Respons 201:** data kelas. Script menyimpan id ke `kelas_id`.\n\n**Error:** `400` validasi, `409` nama kelas sudah ada pada tahun ajaran itu. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PATCH Perbarui Kelas",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"5C\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/kelas/{{kelas_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "kelas",
+                    "{{kelas_id}}"
+                  ]
+                },
+                "description": "Hanya field yang dikirim yang diubah (`nama`, `tingkat`, `tahun_ajaran`).\n\n**Error:** `400` validasi, `404` kelas tidak ada atau milik sekolah lain, `409` nama bentrok. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE Hapus Kelas",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/kelas/{{kelas_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "kelas",
+                    "{{kelas_id}}"
+                  ]
+                },
+                "description": "**Error:** `404` kelas tidak ditemukan, `409` kelas masih memiliki siswa. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Siswa",
+          "item": [
+            {
+              "name": "GET Daftar Siswa",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa?page=1&limit=10",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": false
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "description": "maks 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "cocok pada nama atau NISN",
+                      "disabled": true
+                    },
+                    {
+                      "key": "kelas_id",
+                      "value": "{{kelas_id}}",
+                      "description": "",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**Query:** `page` / `limit` (default 1 / 10, maks 100; nilai salah kembali ke default), `search`, `kelas_id` (salah → 400).\n\n**Respons 200:** `data[]` berisi `id`, `nisn`, `nama`, `tanggal_lahir` (`YYYY-MM-DD`), `jenis_kelamin`, `kelas`; plus `pagination`.\n\nScript menyimpan siswa pertama ke `sekolah_siswa_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET Detail Siswa",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/{{sekolah_siswa_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "{{sekolah_siswa_id}}"
+                  ]
+                },
+                "description": "**Error:** `404` siswa tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Tambah Siswa",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nisn\": \"0000000099\",\n  \"nama\": \"Siswa Uji Postman\",\n  \"tanggal_lahir\": \"2016-05-20\",\n  \"jenis_kelamin\": \"P\",\n  \"kelas_id\": \"{{kelas_id}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa"
+                  ]
+                },
+                "description": "**Body (semua wajib):**\n\n| Field | Aturan |\n|---|---|\n| `nisn` | string 10 digit (string agar nol di depan tidak hilang) |\n| `nama` | 3-150 karakter |\n| `tanggal_lahir` | `YYYY-MM-DD`, bukan masa depan (WIB) |\n| `jenis_kelamin` | `L` / `P` |\n| `kelas_id` | kelas milik sekolah ini |\n\nScript menyimpan id ke `sekolah_siswa_id`.\n\n**Error:** `400` validasi, `404` kelas tidak ditemukan, `409` NISN sudah terdaftar. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "PATCH Perbarui Siswa",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Siswa Uji Postman Diubah\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/{{sekolah_siswa_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "{{sekolah_siswa_id}}"
+                  ]
+                },
+                "description": "Hanya field yang dikirim yang diubah. Aturan field sama dengan *POST Tambah Siswa*.\n\n**Error:** `400`, `404`, `409` NISN bentrok. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE Hapus Siswa",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/{{sekolah_siswa_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "{{sekolah_siswa_id}}"
+                  ]
+                },
+                "description": "**Error:** `404` siswa tidak ditemukan, `409` siswa sudah memiliki riwayat skrining. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Sesi Skrining",
+          "item": [
+            {
+              "name": "GET Daftar Tes Level 1",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/tes",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "tes"
+                  ]
+                },
+                "description": "Tes Level 1 yang aktif, untuk dropdown saat membuat sesi. `data[]` berisi `id`, `nama`, `jenjang`, `deskripsi`.\n\nScript menyimpan tes pertama ke `sekolah_tes_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_tes_id\", String(nilai)); console.log(\"sekolah_tes_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET Daftar Sesi",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi?page=1&limit=10",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": false
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "description": "maks 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "aktif | selesai",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "**Query:** `page` / `limit` (default 1 / 10), `status` (`aktif` / `selesai`; nilai lain → 400).\n\n**Respons 200:** `data[]` berisi `id`, `nama`, `kode`, `status`, `tanggal_pelaksanaan` (`YYYY-MM-DD`), `tes { id, nama }`; plus `pagination`.\n\nScript menyimpan sesi pertama ke `sesi_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "POST Buat Sesi",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Skrining Uji Postman\",\n  \"tes_skrining_id\": \"{{sekolah_tes_id}}\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi"
+                  ]
+                },
+                "description": "**Body:** `nama` (3-150 karakter), `tes_skrining_id` (tes Level 1 aktif, dari *GET Daftar Tes Level 1*).\n\nKode sesi 6 karakter dibuat server. Sesi langsung `aktif` dengan tanggal pelaksanaan hari ini (WIB).\n\nScript menyimpan id ke `sesi_id` dan kodenya ke `kode_sesi` (dipakai folder Skrining Publik).\n\n**Error:** `400` validasi atau tes bukan Level 1 aktif. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }",
+                      "if (pm.response.code === 201 && body.data && body.data.kode) { pm.collectionVariables.set(\"kode_sesi\", body.data.kode); console.log(\"kode_sesi:\", body.data.kode); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET Detail Sesi",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}"
+                  ]
+                },
+                "description": "Data sesi plus `jumlah_peserta`, `jumlah_selesai`, `jumlah_belum_selesai`.\n\n**Error:** `404` sesi tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "PATCH Perbarui Nama Sesi",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"nama\": \"Skrining Uji Postman (diubah)\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}"
+                  ]
+                },
+                "description": "Hanya `nama` yang boleh diubah. Field lain (`tes_skrining_id`, `status`, dll.) ditolak dengan 400, bukan diabaikan.\n\n**Error:** `400`, `404`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Akhiri Sesi",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/akhiri",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}",
+                    "akhiri"
+                  ]
+                },
+                "description": "Mengubah status menjadi `selesai`. Orang tua yang sudah mulai tetap bisa menyelesaikan pengisiannya; peserta baru ditolak.\n\n**Error:** `404`, `409` sesi sudah diakhiri. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "DELETE Hapus Sesi",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}"
+                  ]
+                },
+                "description": "**Error:** `404`, `409` sesi sudah memiliki peserta. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Hasil Skrining",
+          "item": [
+            {
+              "name": "GET Daftar Hasil Sesi",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?page=1&limit=10",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}",
+                    "hasil"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "description": "",
+                      "disabled": false
+                    },
+                    {
+                      "key": "limit",
+                      "value": "10",
+                      "description": "maks 100",
+                      "disabled": false
+                    },
+                    {
+                      "key": "search",
+                      "value": "",
+                      "description": "nama siswa",
+                      "disabled": true
+                    },
+                    {
+                      "key": "status",
+                      "value": "",
+                      "description": "selesai | belum_selesai",
+                      "disabled": true
+                    }
+                  ]
+                },
+                "description": "Daftar peserta satu sesi.\n\n**Query:** `page` / `limit`, `search` (nama siswa), `status` (`selesai` / `belum_selesai`; nilai lain → 400).\n\n**Respons 200:** `data.sesi` (dengan `jumlah_peserta`), `data.items[]` berisi `id` (id hasil), `siswa { nama, kelas }`, `status`; plus `pagination`.\n\nScript menyimpan hasil pertama ke `hasil_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": [],
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "const body = pm.response.json();",
+                      "const nilai = pm.response.code < 300 ? (body.data && Array.isArray(body.data.items) && body.data.items[0] ? body.data.items[0].id : undefined) : undefined;",
+                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"hasil_id\", String(nilai)); console.log(\"hasil_id:\", nilai); }"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "GET Detail Hasil Siswa",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/hasil/{{hasil_id}}",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "hasil",
+                    "{{hasil_id}}"
+                  ]
+                },
+                "description": "Halaman *Hasil Skrining Detail* satu siswa.\n\n**Respons 200 (`data`):**\n\n- `siswa { nama, nisn, kelas }`, `responden { nama, hubungan, nomor_hp, nomor_wa }`, `status`, `waktu_mulai`, `waktu_selesai`, `kesimpulan`.\n- `sesi { id, nama, kode, tanggal_pelaksanaan }`: tanggal `YYYY-MM-DD`, frontend yang memformat.\n- `perlu_tindak_lanjut`: `true` bila ada domain Level 1 terindikasi, `false` bila tidak ada, `null` selama Level 1 belum dikirim.\n- `hasil_kategori[]` (Level 1, per domain): `kategori { id, nama, urutan }`, `skor_tertinggi`, `skor_tertinggi_teks` (teks opsi yang dipilih pada jawaban berskor tertinggi), `ambang_batas`, `terindikasi`, `deskripsi`, `rekomendasi`.\n- `hasil_tes[]` (Level 2, per instrumen): `tes { id, nama }`, `selesai`, `metode_skoring`, `total_skor`, `skor_prorata`, `rata_rata`, `t_score`, `kategori_hasil`, `deskripsi_hasil`, `rekomendasi_hasil`.\n- `jawaban[]`: `tes`, `nomor_urut`, `teks`, `opsi { label, teks, skor }`, urut level lalu nomor.\n\n**Isi `hasil_tes` per `metode_skoring`** (field lain `null`):\n\n| Metode | Instrumen | Field terisi |\n|---|---|---|\n| `total` | Gangguan Tidur, Mania | `total_skor` |\n| `rata_rata` | Inatensi, Iritabilitas | `total_skor`, `rata_rata` (2 desimal; kategori dari pembulatan terdekat) |\n| `prorata` | Gejala Somatik | `total_skor`, `skor_prorata` (= round(total × 15 / 13)) |\n| `t_score` | Depresi, Kemarahan, Kecemasan | `total_skor`, `skor_prorata` (= total), `t_score` |\n| `per_item` | Penggunaan Zat | `total_skor`; `kategori_hasil` selalu `null`, baca per soal dari `jawaban[]` |\n\nPemetaan ke desain: *Total Skor Mentah* = `total_skor`, *Prorata* = `skor_prorata`, *T-Score* = `t_score`, *Kategori Hasil* = `kategori_hasil`. Gangguan Tidur tidak punya kategori (belum tervalidasi untuk anak), jadi `kategori_hasil` `null`.\n\n**Error:** `404` hasil tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "Super Admin",
-      "description": "Seluruh endpoint butuh token role `SUPER_ADMIN`: jalankan *Autentikasi → Login* dengan akun Super Admin lebih dulu.\n\nTidak ada alias `/api/admin/...`; prefix tersebut mengembalikan 404.\n\nRequest tulis (tambah, ubah, hapus) benar-benar mengubah database. Jalankan di database pengembangan.",
+      "description": "Seluruh endpoint butuh token role `SUPER_ADMIN`: jalankan *Autentikasi → POST Login* dengan akun Super Admin lebih dulu.\n\nTidak ada alias `/api/admin/...`; prefix tersebut mengembalikan 404.\n\nRequest tulis (tambah, ubah, hapus) benar-benar mengubah database. Jalankan di database pengembangan.",
       "item": [
         {
           "name": "Dashboard",
           "item": [
             {
-              "name": "Ringkasan Dashboard",
+              "name": "GET Ringkasan Dashboard",
               "request": {
                 "method": "GET",
                 "header": [
@@ -639,7 +1453,7 @@
                     }
                   ]
                 },
-                "description": "Statistik KPI (total sekolah, sekolah aktif, sesi aktif, total siswa) dan feed aktivitas terbaru berpaginasi.\n\n**Query:**\n\n| Param | Aturan |\n|---|---|\n| `page` | bilangan bulat > 0, default `1` |\n| `limit` | bilangan bulat > 0, default `5`, maksimal `50` |\n| `kategori` | `semua`, `sekolah`, `tes`, atau `sesi` |\n\nBerbeda dengan endpoint daftar lain, `page`/`limit` yang tidak valid **ditolak** (400), bukan dikembalikan ke default.\n\n**Respons 200:** semuanya **di dalam** `data`: `statistik`, `kpi_cards[]`, `aktivitas_terbaru[]`, dan `pagination` (`page`, `limit`, `total_items`, `total_pages`). `statistik` dan `kpi_cards` selalu global; filter hanya memengaruhi feed aktivitas.\n\n**Error:** `400` page/limit bukan bilangan bulat positif, kategori di luar daftar. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SUPER_ADMIN`.\n\nPesan error `kategori`: \"Kategori filter '<nilai>' tidak valid. Pilihan: semua, sekolah, tes, sesi.\"\n\nLogout tidak ada di sini; gunakan *Autentikasi → Logout* (`POST /api/auth/logout`)."
+                "description": "Statistik KPI (total sekolah, sekolah aktif, sesi aktif, total siswa) dan feed aktivitas terbaru berpaginasi.\n\n**Query:**\n\n| Param | Aturan |\n|---|---|\n| `page` | bilangan bulat > 0, default `1` |\n| `limit` | bilangan bulat > 0, default `5`, maksimal `50` |\n| `kategori` | `semua`, `sekolah`, `tes`, atau `sesi` |\n\nBerbeda dengan endpoint daftar lain, `page`/`limit` yang tidak valid **ditolak** (400), bukan dikembalikan ke default.\n\n**Respons 200:** semuanya **di dalam** `data`: `statistik`, `kpi_cards[]`, `aktivitas_terbaru[]`, dan `pagination` (`page`, `limit`, `total_items`, `total_pages`). `statistik` dan `kpi_cards` selalu global; filter hanya memengaruhi feed aktivitas.\n\n**Error:** `400` page/limit bukan bilangan bulat positif, kategori di luar daftar. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SUPER_ADMIN`.\n\nPesan error `kategori`: \"Kategori filter '<nilai>' tidak valid. Pilihan: semua, sekolah, tes, sesi.\"\n\nLogout tidak ada di sini; gunakan *Autentikasi → POST Logout* (`POST /api/auth/logout`)."
               },
               "response": []
             }
@@ -650,7 +1464,7 @@
           "description": "CRU sekolah beserta akun admin sekolah. Hapus sengaja tidak diizinkan (405).",
           "item": [
             {
-              "name": "Daftar Sekolah",
+              "name": "GET Daftar Sekolah",
               "request": {
                 "method": "GET",
                 "header": [
@@ -728,7 +1542,7 @@
               ]
             },
             {
-              "name": "Tambah Sekolah",
+              "name": "POST Tambah Sekolah",
               "request": {
                 "method": "POST",
                 "header": [
@@ -776,7 +1590,7 @@
               ]
             },
             {
-              "name": "Detail Sekolah",
+              "name": "GET Detail Sekolah",
               "request": {
                 "method": "GET",
                 "header": [
@@ -802,7 +1616,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Sekolah",
+              "name": "PATCH Perbarui Sekolah",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -836,7 +1650,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Sekolah (PUT)",
+              "name": "PUT Perbarui Sekolah",
               "request": {
                 "method": "PUT",
                 "header": [
@@ -870,7 +1684,7 @@
               "response": []
             },
             {
-              "name": "Hapus Sekolah (Ditolak)",
+              "name": "DELETE Hapus Sekolah (Ditolak)",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -894,6 +1708,63 @@
                 "description": "Selalu `405` \"Operasi hapus sekolah tidak diizinkan.\". Nonaktifkan lewat Perbarui Sekolah dengan `aktif: false`."
               },
               "response": []
+            },
+            {
+              "name": "DELETE Hapus Semua Sekolah (Ditolak)",
+              "request": {
+                "method": "DELETE",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/super-admin/sekolah",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "super-admin",
+                    "sekolah"
+                  ]
+                },
+                "description": "Rute penolakan untuk `DELETE` tanpa id, supaya tidak ada hapus massal. Selalu `405` \"Operasi hapus sekolah tidak diizinkan.\".\n\nNonaktifkan sekolah satu per satu lewat Perbarui Sekolah dengan `aktif: false`."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Sesi Skrining",
+          "item": [
+            {
+              "name": "POST Akhiri Sesi (Super Admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{auth_token}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/super-admin/sesi/{{sesi_id}}/akhiri",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "super-admin",
+                    "sesi",
+                    "{{sesi_id}}",
+                    "akhiri"
+                  ]
+                },
+                "description": "Super Admin boleh mengakhiri sesi milik sekolah mana pun. `sesi_id` terisi dari folder *Sekolah → Sesi Skrining*, atau isi manual.\n\n**Error:** `400` id tidak valid, `404` sesi tidak ditemukan, `409` sesi sudah diakhiri. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SUPER_ADMIN`."
+              },
+              "response": []
             }
           ]
         },
@@ -902,7 +1773,7 @@
           "description": "Kelola instrumen Level 1 (skrining awal) dan Level 2 (instrumen lanjutan per domain).",
           "item": [
             {
-              "name": "Daftar Domain (Kategori Asesmen)",
+              "name": "GET Daftar Domain (Kategori Asesmen)",
               "request": {
                 "method": "GET",
                 "header": [
@@ -943,7 +1814,7 @@
               ]
             },
             {
-              "name": "Daftar Tes Skrining",
+              "name": "GET Daftar Tes Skrining",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1029,7 +1900,7 @@
               ]
             },
             {
-              "name": "Tambah Tes Skrining",
+              "name": "POST Tambah Tes Skrining",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1077,7 +1948,7 @@
               ]
             },
             {
-              "name": "Detail Tes (Overview)",
+              "name": "GET Detail Tes (Overview)",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1103,7 +1974,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Tes",
+              "name": "PATCH Perbarui Tes",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1137,7 +2008,7 @@
               "response": []
             },
             {
-              "name": "Hapus Tes",
+              "name": "DELETE Hapus Tes",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -1169,7 +2040,7 @@
           "description": "Butir pertanyaan dalam satu tes. Path memakai `tes_l1_id`; ganti dengan `tes_l2_id` untuk mengelola pertanyaan tes Level 2.",
           "item": [
             {
-              "name": "Daftar Pertanyaan",
+              "name": "GET Daftar Pertanyaan",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1243,7 +2114,7 @@
               ]
             },
             {
-              "name": "Kandidat Pertanyaan Pemicu",
+              "name": "GET Kandidat Pertanyaan Pemicu",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1279,7 +2150,7 @@
               "response": []
             },
             {
-              "name": "Tambah Pertanyaan",
+              "name": "POST Tambah Pertanyaan",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1329,7 +2200,7 @@
               ]
             },
             {
-              "name": "Detail Pertanyaan",
+              "name": "GET Detail Pertanyaan",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1357,7 +2228,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Pertanyaan",
+              "name": "PATCH Perbarui Pertanyaan",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1393,7 +2264,7 @@
               "response": []
             },
             {
-              "name": "Urutkan Ulang Pertanyaan",
+              "name": "PATCH Urutkan Ulang Pertanyaan",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1429,7 +2300,7 @@
               "response": []
             },
             {
-              "name": "Hapus Pertanyaan",
+              "name": "DELETE Hapus Pertanyaan",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -1463,7 +2334,7 @@
           "description": "Memetakan tiap domain tes Level 1 ke instrumen Level 2 dan mengatur ambang batasnya. Hanya untuk tes Level 1; tes Level 2 ditolak dengan `400` \"Tab Pemetaan hanya berlaku untuk tes skrining Level 1.\"",
           "item": [
             {
-              "name": "Daftar Pemetaan",
+              "name": "GET Daftar Pemetaan",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1504,7 +2375,7 @@
               "response": []
             },
             {
-              "name": "Opsi Tes Level 2",
+              "name": "GET Opsi Tes Level 2",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1564,7 +2435,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Pemetaan",
+              "name": "PATCH Perbarui Pemetaan",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1605,7 +2476,7 @@
           "description": "Level 1: ambang batas tiap domain (`aturanId` = id domain). Level 2: rentang skor dan kategori hasil (`aturanId` = id rentang).",
           "item": [
             {
-              "name": "Konfigurasi Penilaian",
+              "name": "GET Konfigurasi Penilaian",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1627,7 +2498,7 @@
                     "penilaian"
                   ]
                 },
-                "description": "Bentuk respons tergantung level tes: Level 1 berisi aturan per domain, Level 2 berisi daftar rentang skor.\n\nScript menyimpan rentang pertama ke `rentang_id` (khusus Level 2). `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SUPER_ADMIN`."
+                "description": "Bentuk respons tergantung level tes: Level 1 berisi aturan per domain, Level 2 berisi daftar rentang kategori.\n\n**Level 2** juga mengirim `metode_skoring` (`total` | `rata_rata` | `prorata` | `t_score` | `per_item`). `metadata.keluaran`, `metadata.rumus`, dan `metadata.hasil_perhitungan` mengikuti metode itu (misalnya `T-Score` atau `Rata-Rata`). Untuk tes `t_score`, `konversi_t_score[]` berisi `skor_mentah`, `t_score`, `se`. Tabel konversi dan metode skoring hanya diisi lewat seed, tidak ada endpoint untuk mengubahnya.\n\nNilai rentang dibandingkan dengan nilai sesuai metode: total skor, rata-rata yang sudah dibulatkan, skor prorata, atau T-Score.\n\nScript menyimpan rentang pertama ke `rentang_id` (khusus Level 2). `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SUPER_ADMIN`."
               },
               "response": [],
               "event": [
@@ -1648,7 +2519,7 @@
               ]
             },
             {
-              "name": "Perbarui Ambang Domain (Level 1)",
+              "name": "PATCH Perbarui Ambang Domain (Level 1)",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1684,7 +2555,7 @@
               "response": []
             },
             {
-              "name": "Tambah Rentang Skor (Level 2)",
+              "name": "POST Tambah Rentang Skor (Level 2)",
               "request": {
                 "method": "POST",
                 "header": [
@@ -1734,7 +2605,7 @@
               ]
             },
             {
-              "name": "Ganti Seluruh Rentang (Level 2, Batch)",
+              "name": "PATCH Ganti Seluruh Rentang (Level 2, Batch)",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1769,7 +2640,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Satu Rentang (Level 2)",
+              "name": "PATCH Perbarui Satu Rentang (Level 2)",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1805,7 +2676,7 @@
               "response": []
             },
             {
-              "name": "Hapus Rentang (Level 2)",
+              "name": "DELETE Hapus Rentang (Level 2)",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -1839,7 +2710,7 @@
           "description": "Narasi `deskripsi` dan `rekomendasi` hasil skrining.\n\n- **Level 1:** per domain dan kondisi. `interpretasiId` = id domain, atau gabungan `<id>-memenuhi` / `<id>-belum_memenuhi`.\n- **Level 2:** per rentang skor. `interpretasiId` = id rentang.\n\nTeks maksimal 5000 karakter; string kosong disimpan sebagai `null`.",
           "item": [
             {
-              "name": "Daftar Interpretasi",
+              "name": "GET Daftar Interpretasi",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1866,7 +2737,7 @@
               "response": []
             },
             {
-              "name": "Detail Interpretasi Domain (Level 1)",
+              "name": "GET Detail Interpretasi Domain (Level 1)",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1894,7 +2765,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Interpretasi Domain (Level 1)",
+              "name": "PATCH Perbarui Interpretasi Domain (Level 1)",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -1930,7 +2801,7 @@
               "response": []
             },
             {
-              "name": "Kosongkan Interpretasi Domain (Level 1)",
+              "name": "DELETE Kosongkan Interpretasi Domain (Level 1)",
               "request": {
                 "method": "DELETE",
                 "header": [
@@ -1958,7 +2829,7 @@
               "response": []
             },
             {
-              "name": "Detail Interpretasi Rentang (Level 2)",
+              "name": "GET Detail Interpretasi Rentang (Level 2)",
               "request": {
                 "method": "GET",
                 "header": [
@@ -1986,7 +2857,7 @@
               "response": []
             },
             {
-              "name": "Perbarui Interpretasi Rentang (Level 2)",
+              "name": "PATCH Perbarui Interpretasi Rentang (Level 2)",
               "request": {
                 "method": "PATCH",
                 "header": [
@@ -2022,7 +2893,7 @@
               "response": []
             },
             {
-              "name": "Kosongkan Interpretasi Rentang (Level 2)",
+              "name": "DELETE Kosongkan Interpretasi Rentang (Level 2)",
               "request": {
                 "method": "DELETE",
                 "header": [
