@@ -24,6 +24,40 @@ async function pastikanTesAda(db, tesId) {
   return tes;
 }
 
+/** Keterangan metode skoring Level 2 untuk ditampilkan (baca saja; metode hanya diatur lewat seed). */
+const INFO_METODE = {
+  total: {
+    keluaran: "Total Skor",
+    rumus: "Total Skor = jumlah skor seluruh item",
+    hasil_perhitungan: "Total skor dicocokkan langsung ke rentang kategori"
+  },
+  rata_rata: {
+    keluaran: "Rata-Rata",
+    rumus: "Rata-Rata = jumlah skor item yang dihitung : jumlah item yang dihitung",
+    hasil_perhitungan: "Rata-rata dibulatkan ke bilangan bulat terdekat, lalu dicocokkan ke rentang kategori"
+  },
+  prorata: {
+    keluaran: "Skor Prorata",
+    rumus: "Skor Prorata = (jumlah skor x jumlah item acuan) : jumlah item, dibulatkan ke bilangan bulat terdekat",
+    hasil_perhitungan: "Skor prorata dicocokkan ke rentang kategori"
+  },
+  t_score: {
+    keluaran: "T-Score",
+    rumus: "Raw Score = jumlah skor seluruh item",
+    hasil_perhitungan: "Konversi raw score menjadi T-Score lewat tabel konversi instrumen"
+  },
+  per_item: {
+    keluaran: "Skor Item",
+    rumus: "Setiap item dinilai sendiri tanpa dijumlahkan",
+    hasil_perhitungan: "Tidak ada kategori instrumen"
+  }
+};
+
+/** @param {{ metode_skoring?: string }} tes */
+function infoMetode(tes) {
+  return INFO_METODE[tes.metode_skoring] ?? INFO_METODE.total;
+}
+
 /**
  * Mengambil konfigurasi penilaian tes skrining (Level 1 atau Level 2).
  *
@@ -127,6 +161,16 @@ export async function getPenilaian(db, tesId) {
     });
   }
 
+  let konversi = [];
+  if (tes.metode_skoring === "t_score") {
+    konversi = await db.konversi_t_score.findMany({
+      where: { tes_skrining_id: tesId },
+      orderBy: { skor_mentah: "asc" }
+    });
+  }
+
+  const info = infoMetode(tes);
+
   const formattedRentang = rentang.map((r) => {
     const minVal = Number(r.skor_min);
     const maxVal = r.skor_max !== null && r.skor_max !== undefined ? Number(r.skor_max) : null;
@@ -135,7 +179,7 @@ export async function getPenilaian(db, tesId) {
     return {
       id: r.id,
       tes_skrining_id: r.tes_skrining_id,
-      keluaran: "T-Score",
+      keluaran: info.keluaran,
       skor_min: minVal,
       skor_max: maxVal,
       rentang_label,
@@ -148,21 +192,24 @@ export async function getPenilaian(db, tesId) {
   return {
     tes: { id: tes.id, nama: tes.nama, level: tes.level, jenjang: tes.jenjang },
     level: 2,
-    metode_penilaian: {
-      rumus: "Raw Score = Total skor seluruh item",
-      hasil_perhitungan: "Konversi raw score menjadi T-Score",
-      keluaran: "T-Score"
-    },
+    metode_skoring: tes.metode_skoring ?? "total",
+    metode_penilaian: { rumus: info.rumus, hasil_perhitungan: info.hasil_perhitungan, keluaran: info.keluaran },
     metadata: {
-      keluaran: "T-Score",
-      rumus: "Raw Score = Total skor seluruh item",
-      hasil_perhitungan: "Konversi raw score menjadi T-Score",
+      keluaran: info.keluaran,
+      rumus: info.rumus,
+      hasil_perhitungan: info.hasil_perhitungan,
       bisa_tambah_aturan: true,
       bisa_hapus_aturan: true
     },
     sifat_konfigurasi: "per_tes",
     rentang: formattedRentang,
-    aturan: formattedRentang
+    aturan: formattedRentang,
+    // Tabel konversi hanya dibaca; diisi lewat seed dan tidak bisa diubah dari aplikasi.
+    konversi_t_score: konversi.map((k) => ({
+      skor_mentah: k.skor_mentah,
+      t_score: Number(k.t_score.toString()),
+      se: Number(k.se.toString())
+    }))
   };
 }
 
@@ -288,7 +335,7 @@ export async function tambahRentangLevel2(db, tesId, data) {
   return {
     id: baru.id,
     tes_skrining_id: baru.tes_skrining_id,
-    keluaran: "T-Score",
+    keluaran: infoMetode(tes).keluaran,
     skor_min: minVal,
     skor_max: maxVal,
     rentang_label,
@@ -356,7 +403,7 @@ export async function updateRentangLevel2(db, tesId, aturanId, data) {
   return {
     id: updated.id,
     tes_skrining_id: updated.tes_skrining_id,
-    keluaran: "T-Score",
+    keluaran: infoMetode(tes).keluaran,
     skor_min: minVal,
     skor_max: maxVal,
     rentang_label,
@@ -431,7 +478,7 @@ export async function updateBatchRentangLevel2(db, tesId, items) {
     return {
       id: r.id,
       tes_skrining_id: r.tes_skrining_id,
-      keluaran: "T-Score",
+      keluaran: infoMetode(tes).keluaran,
       skor_min: minVal,
       skor_max: maxVal,
       rentang_label,
