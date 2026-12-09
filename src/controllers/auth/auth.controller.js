@@ -107,6 +107,7 @@ export class AuthController {
               schoolName: sekolah.nama,
               nama: sekolah.nama,
               email: sekolah.email,
+              npsn: sekolah.npsn,
               alamat: sekolah.alamat,
               kontakTelepon: sekolah.kontak_telepon,
               kontak_telepon: sekolah.kontak_telepon
@@ -195,6 +196,7 @@ export class AuthController {
               schoolName: sekolah.nama,
               nama: sekolah.nama,
               email: sekolah.email,
+              npsn: sekolah.npsn,
               alamat: sekolah.alamat,
               kontakTelepon: sekolah.kontak_telepon,
               kontak_telepon: sekolah.kontak_telepon,
