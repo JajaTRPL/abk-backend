@@ -1,23 +1,37 @@
 # Pengujian API
 
 Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 71 request).
-Environment: `capstone-backend.postman_environment.json` (opsional, berisi `base_url`, `identifier`, `identifier_sekolah`, `password`, `kode_sesi`).
+Environment: `capstone-backend.postman_environment.json` (disarankan, berisi semua variabel koleksi dengan nilai awal).
 
 ## Impor
 
-**Postman:** *Import* -> pilih file koleksi (dan environment bila ingin memakainya), lalu pilih environment **Capstone Backend - Local Environment** di pojok kanan atas.
+Kedua file bisa dipakai di Postman maupun Hoppscotch. **Environment wajib diimpor dan dipilih**: script penyimpan menulis ke environment yang aktif (`pm.environment.set`), dan tanpa environment aktif nilainya tidak tersimpan ke mana pun.
 
-**Hoppscotch:** *Collections* -> *Import* -> *Postman*. Script penyimpan variabel tidak terbawa, jadi isi `auth_token`, `token_sekolah`, `token`, `siswa_id`, `tes_skrining_id`, dan id pada folder Sekolah dan Super Admin secara manual dari respons sebelumnya.
+**Hoppscotch:**
+
+1. *Collections* -> *Import* -> *Import from Postman* -> pilih file koleksi. Saat ditanya, **setujui impor script** (fitur eksperimental) supaya script penyimpan token dan id ikut terbawa.
+2. *Environments* -> *Import* -> *Import from Postman* -> pilih file environment.
+3. Pilih environment **Capstone Backend - Local Environment** di pojok kanan atas.
+4. Bila memakai Hoppscotch di browser (hoppscotch.io), aktifkan interceptor **Agent** (atau ekstensi browser) supaya bisa memanggil `localhost`. Hoppscotch Desktop tidak perlu.
+
+Bila script tidak ikut terimpor (versi Hoppscotch lama atau impor script ditolak), salin `data.token` dari respons login ke `auth_token` / `token_sekolah`, dan id dari respons *GET Daftar ...* ke variabel yang sesuai, secara manual di environment.
+
+**Postman:** *Import* -> pilih file koleksi dan environment, lalu pilih environment **Capstone Backend - Local Environment** di pojok kanan atas.
 
 ## Persiapan
 
 1. `npm run dev` (server di `http://localhost:5000`).
 2. `npm run db:seed` bila akun demo belum ada.
-3. Isi variabel `password` dengan nilai `SEED_PASSWORD` dari `.env` Anda. Bila environment aktif, isi di environment, karena nilai environment menimpa variabel koleksi dengan nama yang sama.
+3. Isi variabel `password` di environment dengan nilai `SEED_PASSWORD` dari `.env` Anda. Hoppscotch mengimpor `password` sebagai *secret*, jadi nilainya memang harus diisi manual.
 
 Variabel `password` sengaja dikosongkan di kedua file supaya sandi tidak ikut ter-commit. Akun Super Admin dan akun sekolah demo memakai sandi yang sama.
 
-Token (`auth_token`, `token_sekolah`) dan id hanya ada di variabel koleksi. Jangan tambahkan ke environment: nilai environment yang kosong akan menimpa nilai yang disimpan script.
+Environment sudah berisi nilai awal untuk semua variabel:
+
+- **Id** mengikuti data seed pada DB yang baru di-reset (`npx prisma migrate reset`, lalu `npm run db:seed`): sekolah, kelas, siswa, sesi, dan tes Level 1 bernilai `1`; `tes_l2_id` = `5` (Depresi, punya tabel T-Score); `rentang_id` = `9` (rentang pertama Depresi). Bila DB Anda berisi data lain, jalankan request *GET Daftar ...* agar id diganti otomatis.
+- **Token** dan id yang hanya ada setelah sebuah request dijalankan diisi teks petunjuk, misalnya `jalankan-POST-Login-dulu`. Bila request dijalankan sebelum token diisi, server membalas `401 Token autentikasi tidak valid.`, bukan memakai cookie lama tanpa terlihat.
+
+Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment; script tidak menulis ke sana, karena Hoppscotch belum mendukung `pm.collectionVariables`.
 
 ## Isi koleksi
 
@@ -37,6 +51,24 @@ Token (`auth_token`, `token_sekolah`) dan id hanya ada di variabel koleksi. Jang
 4. Setelah orang tua menyelesaikan alur publik, jalankan *GET Daftar Hasil Sesi* lalu *GET Detail Hasil Siswa*.
 
 *GET Detail Hasil Siswa* menampilkan hasil Level 2 per instrumen. Field yang terisi bergantung pada `metode_skoring`; tabelnya ada di deskripsi request.
+
+## Data contoh dari seed
+
+`npm run db:seed` juga membuat sesi **`HSLDMO`** ("Skrining Contoh Hasil (Seed)") berisi 9 siswa kelas 4A yang hasilnya sudah terisi. Jawaban dikirim lewat layanan skrining yang sama dengan alur orang tua, jadi angkanya dihitung oleh aplikasi. Setelah *Login Sekolah*, jalankan *GET Daftar Sesi* (sesi terbaru tersimpan ke `sesi_id`), *GET Daftar Hasil Sesi*, lalu *GET Detail Hasil Siswa*. Untuk siswa lain, ganti `hasil_id` dengan `id` dari daftar.
+
+| Siswa | Status | Yang bisa dicek |
+|---|---|---|
+| Andi Pratama | selesai | Tidak ada domain terindikasi, `perlu_tindak_lanjut: false` |
+| Bunga Lestari | selesai | Psikosis terindikasi, domain tanpa Level 2 |
+| Citra Maharani | selesai | Depresi: mentah 36, prorata 36, T-Score 68.7, Sedang (contoh Figma) |
+| Dimas Saputra | selesai | Somatik prorata 10 → 12 (Sedang); Gangguan Tidur total 23 tanpa kategori |
+| Eka Wulandari | selesai | Inatensi rata-rata 1.63 (Sedang); Iritabilitas 0.67 (Ringan - Sedang), soal 7 tidak dihitung |
+| Fajar Nugroho | selesai | Kemarahan T 72.7 (Parah), Mania total 7 (Kemungkinan tinggi), Kecemasan T 57.1 (Ringan) |
+| Gita Permata | selesai | Penggunaan Zat per item, ada jawaban "Tidak tahu" tanpa skor |
+| Hendra Kurniawan | belum_selesai | Level 1 terkirim, Level 2 Depresi belum dikerjakan |
+| Intan Safitri | belum_selesai | Level 1 baru 10 dari 25 soal, `perlu_tindak_lanjut: null` |
+
+Sesi `ABC123` tetap kosong, sehingga alur *Skrining Publik* bisa dicoba dari awal dengan "Siswa Demo Satu" atau "Siswa Demo Dua". Siswa di sesi `HSLDMO` yang sudah punya hasil hanya melanjutkan percobaan yang ada.
 
 ## Folder Super Admin
 

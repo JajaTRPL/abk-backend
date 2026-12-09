@@ -197,7 +197,11 @@ test("getDetailHasil memetakan snapshot hasil_kategori dan hasil_tes Level 2", a
           ],
           hasil_tes: [
             { tes_skrining: TES1, selesai: true, total_skor: 4, kategori_hasil: null, deskripsi_hasil: null, rekomendasi_hasil: null },
-            { tes_skrining: TES2, selesai: true, total_skor: 9, kategori_hasil: "Sedang", deskripsi_hasil: "D2", rekomendasi_hasil: "R2" }
+            {
+              tes_skrining: TES2, selesai: true, total_skor: 36, metode_skoring: "t_score", skor_prorata: 36,
+              rata_rata: null, t_score: { toString: () => "68.7" },
+              kategori_hasil: "Sedang", deskripsi_hasil: "D2", rekomendasi_hasil: "R2"
+            }
           ]
         })
     }
@@ -228,6 +232,10 @@ test("getDetailHasil memetakan snapshot hasil_kategori dan hasil_tes Level 2", a
   ]);
   assert.deepEqual(Object.keys(d.jawaban[0]), ["tes", "nomor_urut", "teks", "opsi"]);
   assert.deepEqual(d.hasil_tes, [
-    { tes: { id: 30, nama: "Lanjutan Inatensi" }, selesai: true, total_skor: 9, kategori_hasil: "Sedang", deskripsi_hasil: "D2", rekomendasi_hasil: "R2" }
+    {
+      tes: { id: 30, nama: "Lanjutan Inatensi" }, selesai: true, metode_skoring: "t_score", total_skor: 36,
+      skor_prorata: 36, rata_rata: null, t_score: 68.7,
+      kategori_hasil: "Sedang", deskripsi_hasil: "D2", rekomendasi_hasil: "R2"
+    }
   ]);
 });

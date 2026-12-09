@@ -27,9 +27,9 @@ test("getDetailHasil membaca snapshot domain terindikasi dan satu jawaban per bu
       hubungan_responden: "Orang Tua",
       persetujuan: true
     });
-    // Inatensi (butir 3) berambang 1, jadi skor 1 menandainya; butir lain 0.
+    // Inatensi (butir 4) berambang 1, jadi skor 1 menandainya; butir lain 0.
     for (const p of pertanyaan) {
-      const skor = p.nomor_urut === 3 ? 1 : 0;
+      const skor = p.nomor_urut === 4 ? 1 : 0;
       const opsi = p.opsi_jawaban.find((o) => o.skor === skor);
       await layanan.simpanJawaban(tx, token, { pertanyaan_id: p.id, opsi_jawaban_id: opsi.id });
     }
@@ -51,9 +51,9 @@ test("getDetailHasil membaca snapshot domain terindikasi dan satu jawaban per bu
     assert.equal(d.jawaban.length, pertanyaan.length);
     assert.equal(d.responden.nomor_wa, "628123456789");
 
-    const butir3 = pertanyaan.find((p) => p.nomor_urut === 3);
-    assert.equal(inatensi.skor_tertinggi_teks, butir3.opsi_jawaban.find((o) => o.skor === 1).teks);
-    assert.equal(inatensi.kategori.urutan, 2);
+    const butir4 = pertanyaan.find((p) => p.nomor_urut === 4);
+    assert.equal(inatensi.skor_tertinggi_teks, butir4.opsi_jawaban.find((o) => o.skor === 1).teks);
+    assert.equal(inatensi.kategori.urutan, 3);
     assert.equal(d.perlu_tindak_lanjut, true);
     assert.equal(d.sesi.kode, sesi.kode);
     assert.match(d.sesi.tanggal_pelaksanaan, /^\d{4}-\d{2}-\d{2}$/);

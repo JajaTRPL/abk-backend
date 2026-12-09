@@ -502,11 +502,10 @@ export async function jalankanSeed(db, data) {
       });
     }
 
-    if (tes.konversi?.length) {
-      await db.konversi_t_score.createMany({
-        data: tes.konversi.map((k) => ({ ...k, tes_skrining_id })),
-        skipDuplicates: true
-      });
+    // Dicek dulu, bukan skipDuplicates: INSERT IGNORE pada baris yang sudah ada mengunci indeks
+    // dan membuat transaksi test yang berjalan paralel saling deadlock.
+    if (tes.konversi?.length && (await db.konversi_t_score.count({ where: { tes_skrining_id } })) === 0) {
+      await db.konversi_t_score.createMany({ data: tes.konversi.map((k) => ({ ...k, tes_skrining_id })) });
     }
   }
 

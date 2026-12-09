@@ -100,7 +100,8 @@ test("getPenilaian Level 1 mengembalikan aturan penilaian lintas domain beserta 
 
 test("getPenilaian Level 2 mengembalikan rentang penilaian skor dan kategori hasil", async () => {
   const db = {
-    tes_skrining: { findUnique: async () => ({ id: 10, level: 2, nama: "LEVEL 2 Inatensi" }) },
+    tes_skrining: { findUnique: async () => ({ id: 10, level: 2, nama: "LEVEL 2 Depresi", metode_skoring: "t_score" }) },
+    konversi_t_score: { findMany: async () => [{ skor_mentah: 11, t_score: 32.1, se: 5.6 }] },
     rentang_penilaian: {
       findMany: async () => [
         { id: 1, tes_skrining_id: 10, kategori: "Batas Normal", skor_min: 0, skor_max: 54, urutan: 1 },
@@ -117,6 +118,18 @@ test("getPenilaian Level 2 mengembalikan rentang penilaian skor dan kategori has
   assert.equal(hasil.aturan[2].skor_max, null);
   assert.equal(hasil.aturan[2].rentang_teks, ">= 65");
   assert.equal(hasil.metadata.keluaran, "T-Score");
+  assert.deepEqual(hasil.konversi_t_score, [{ skor_mentah: 11, t_score: 32.1, se: 5.6 }]);
+});
+
+test("getPenilaian Level 2 metode total memakai keluaran Total Skor tanpa tabel konversi", async () => {
+  const db = {
+    tes_skrining: { findUnique: async () => ({ id: 11, level: 2, nama: "LEVEL 2 Mania", metode_skoring: "total" }) },
+    rentang_penilaian: { findMany: async () => [] }
+  };
+
+  const hasil = await penilaianService.getPenilaian(db, 11);
+  assert.equal(hasil.metadata.keluaran, "Total Skor");
+  assert.deepEqual(hasil.konversi_t_score, []);
 });
 
 // ==========================================
