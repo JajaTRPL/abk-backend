@@ -16,7 +16,7 @@ function formatSiswa(s) {
     id: s.id,
     nisn: s.nisn,
     nama: s.nama,
-    tanggal_lahir: s.tanggal_lahir.toISOString().slice(0, 10),
+    tanggal_lahir: s.tanggal_lahir ? s.tanggal_lahir.toISOString().slice(0, 10) : null,
     jenis_kelamin: s.jenis_kelamin,
     kelas: s.kelas,
     created_at: s.created_at,
@@ -79,7 +79,7 @@ export async function getDetailSiswa(db, sekolahId, id) {
 /**
  * @param {object} db
  * @param {number} sekolahId
- * @param {{ nisn: string, nama: string, tanggal_lahir: Date, jenis_kelamin: "L" | "P", kelas_id: number }} data
+ * @param {{ nisn: string, nama: string, tanggal_lahir: Date | null, jenis_kelamin: "L" | "P", kelas_id: number }} data
  */
 export async function tambahSiswa(db, sekolahId, data) {
   await pastikanKelasMilikSekolah(db, sekolahId, data.kelas_id);
@@ -100,7 +100,7 @@ export async function tambahSiswa(db, sekolahId, data) {
  * @param {object} db
  * @param {number} sekolahId
  * @param {number} id
- * @param {Partial<{ nisn: string, nama: string, tanggal_lahir: Date, jenis_kelamin: "L" | "P", kelas_id: number }>} data
+ * @param {Partial<{ nisn: string, nama: string, tanggal_lahir: Date | null, jenis_kelamin: "L" | "P", kelas_id: number }>} data
  */
 export async function updateSiswa(db, sekolahId, id, data) {
   const lama = await cariSiswa(db, sekolahId, id);

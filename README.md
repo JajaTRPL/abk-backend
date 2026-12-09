@@ -60,6 +60,8 @@ Semua endpoint berada di bawah prefix `/api`.
 | Health | `GET /health` | publik |
 | Autentikasi | `/auth` (`login`, `logout`, `me`) | publik; `me` butuh token |
 | Skrining orang tua/wali | `/public/skrining` | publik, percobaan dialamatkan lewat token UUID |
+| Kelas sekolah | `/sekolah/kelas` (`GET` dengan `search` dan `ringkasan`, `GET /ringkasan`, `POST` cukup `nama`, `PATCH`, `DELETE`) | Sekolah |
+| Siswa sekolah | `/sekolah/siswa` (`tanggal_lahir` opsional) | Sekolah |
 | Kelola sekolah | `/super-admin/sekolah` | Super Admin |
 | Tes skrining | `/super-admin/tes-skrining`, beserta `/:id/pertanyaan`, `/:id/pemetaan`, `/:id/penilaian`, `/:id/interpretasi` | Super Admin |
 | Dashboard | `/super-admin/dashboard` | Super Admin |

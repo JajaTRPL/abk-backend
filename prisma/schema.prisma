@@ -92,7 +92,7 @@ model siswa {
   kelas_id      Int
   nisn          String        @unique @db.Char(10)
   nama          String        @db.VarChar(150)
-  tanggal_lahir DateTime      @db.Date
+  tanggal_lahir DateTime?     @db.Date
   jenis_kelamin jenis_kelamin
   created_at    DateTime      @default(now())
   updated_at    DateTime      @updatedAt

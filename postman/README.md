@@ -1,6 +1,6 @@
 # Pengujian API
 
-Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 71 request).
+Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 72 request).
 Environment: `capstone-backend.postman_environment.json` (disarankan, berisi semua variabel koleksi dengan nilai awal).
 
 ## Impor
@@ -40,13 +40,16 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 | Sistem | health check |
 | Autentikasi | login, profil saya, logout |
 | Skrining Publik | 10 langkah, dari validasi kode sesi sampai pengiriman bagian lanjutan |
-| Sekolah | login sekolah, kelas, siswa, sesi skrining, hasil skrining (19 request) |
+| Sekolah | login sekolah, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining (20 request) |
 | Super Admin | dashboard, kelola sekolah, akhiri sesi, tes skrining, pertanyaan, pemetaan domain, penilaian, interpretasi (38 request) |
 
 ## Folder Sekolah
 
 1. Jalankan *POST Login Sekolah* (`identifier_sekolah` = `sd_demo`). Token disimpan ke `token_sekolah`, jadi token Super Admin di `auth_token` tidak tertimpa.
 2. Jalankan request *Daftar* lebih dulu (Kelas, Siswa, Tes Level 1, Sesi). Masing-masing mengisi id yang dipakai request berikutnya.
+   - *GET Daftar Kelas* juga mengirim `ringkasan` (Total Siswa, Total Kelas) untuk halaman Kelola Siswa. Aktifkan query `search` untuk mencari nama kelas, nama siswa, atau NISN. *GET Ringkasan Kelas* hanya mengirim angka ringkasan.
+   - *POST Tambah Kelas* cukup mengirim `nama` ("5B"), seperti tombol "Tambahkan Kelas" di form siswa. `tingkat` dan `tahun_ajaran` diisi otomatis.
+   - *POST Tambah Siswa*: `tanggal_lahir` boleh dihapus dari body.
 3. *POST Buat Sesi* juga mengisi `kode_sesi`, jadi folder *Skrining Publik* langsung memakai sesi baru itu.
 4. Setelah orang tua menyelesaikan alur publik, jalankan *GET Daftar Hasil Sesi* lalu *GET Detail Hasil Siswa*.
 

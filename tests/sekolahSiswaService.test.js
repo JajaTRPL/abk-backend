@@ -84,6 +84,12 @@ test("getDaftarSiswa tanpa filter hanya membatasi sekolah", async () => {
   assert.equal(hasil.pagination.totalPages, 1);
 });
 
+test("getDetailSiswa: siswa tanpa tanggal lahir dikirim null", async () => {
+  const db = { siswa: { findFirst: async () => barisSiswa({ tanggal_lahir: null }) } };
+  const s = await siswaService.getDetailSiswa(db, SEKOLAH_ID, 5);
+  assert.equal(s.tanggal_lahir, null);
+});
+
 test("getDetailSiswa: siswa sekolah lain dianggap tidak ada (404)", async () => {
   let filter;
   const db = {

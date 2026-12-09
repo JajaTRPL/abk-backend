@@ -52,7 +52,7 @@ test("validasiTambahSiswa: nama 3-150 karakter", () => {
 });
 
 test("validasiTambahSiswa: tanggal lahir harus tanggal nyata dan bukan di masa depan (WIB)", () => {
-  for (const tanggal_lahir of ["12-05-2017", "2017-02-30", "2017-13-01", "2017-5-1", undefined]) {
+  for (const tanggal_lahir of ["12-05-2017", "2017-02-30", "2017-13-01", "2017-5-1"]) {
     assert.throws(
       () => validasiTambahSiswa({ ...dasar, tanggal_lahir }, SEKARANG),
       /Tanggal lahir harus berformat YYYY-MM-DD/
@@ -66,6 +66,20 @@ test("validasiTambahSiswa: tanggal lahir harus tanggal nyata dan bukan di masa d
     () => validasiTambahSiswa({ ...dasar, tanggal_lahir: "2026-11-23" }, SEKARANG),
     /Tanggal lahir tidak boleh di masa depan/
   );
+});
+
+test("validasiTambahSiswa: tanggal lahir opsional", () => {
+  const { tanggal_lahir: _, ...tanpaTanggal } = dasar;
+  assert.equal(validasiTambahSiswa(tanpaTanggal, SEKARANG).tanggal_lahir, null);
+  assert.equal(validasiTambahSiswa({ ...dasar, tanggal_lahir: "" }, SEKARANG).tanggal_lahir, null);
+  assert.equal(validasiTambahSiswa({ ...dasar, tanggal_lahir: null }, SEKARANG).tanggal_lahir, null);
+  assert.deepEqual(validasiTambahSiswa(dasar, SEKARANG).tanggal_lahir, new Date("2017-05-12T00:00:00Z"));
+});
+
+test("validasiUpdateSiswa: tanggal lahir null atau kosong menghapus nilai", () => {
+  assert.deepEqual(validasiUpdateSiswa({ tanggal_lahir: null }, SEKARANG), { tanggal_lahir: null });
+  assert.deepEqual(validasiUpdateSiswa({ tanggal_lahir: "  " }, SEKARANG), { tanggal_lahir: null });
+  assert.deepEqual(validasiUpdateSiswa({}, SEKARANG), {});
 });
 
 test("validasiTambahSiswa: jenis kelamin L/P dan kelas_id wajib", () => {

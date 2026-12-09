@@ -47,6 +47,12 @@ function parseTanggalLahir(nilai, sekarang) {
   return tanggal;
 }
 
+/** Tanggal lahir opsional (A11 batal): kosong menjadi null. @returns {Date | null} */
+function parseTanggalLahirOpsional(nilai, sekarang) {
+  if (nilai === undefined || nilai === null || (typeof nilai === "string" && nilai.trim() === "")) return null;
+  return parseTanggalLahir(nilai, sekarang);
+}
+
 /** @returns {"L" | "P"} */
 function parseJenisKelamin(nilai) {
   const jk = typeof nilai === "string" ? nilai.trim().toUpperCase() : "";
@@ -88,7 +94,7 @@ export function validasiQueryDaftarSiswa(query = {}) {
 }
 
 /**
- * Validasi body tambah siswa. Semua field wajib.
+ * Validasi body tambah siswa. Semua field wajib kecuali tanggal_lahir.
  * @param {object} body
  * @param {Date} [sekarang] Disuntikkan oleh test.
  */
@@ -97,7 +103,7 @@ export function validasiTambahSiswa(body, sekarang = new Date()) {
   return {
     nisn: parseNisn(data.nisn),
     nama: parseNama(data.nama),
-    tanggal_lahir: parseTanggalLahir(data.tanggal_lahir, sekarang),
+    tanggal_lahir: parseTanggalLahirOpsional(data.tanggal_lahir, sekarang),
     jenis_kelamin: parseJenisKelamin(data.jenis_kelamin),
     kelas_id: validasiIdKelas(data.kelas_id)
   };
@@ -113,7 +119,7 @@ export function validasiUpdateSiswa(body, sekarang = new Date()) {
   const hasil = {};
   if (data.nisn !== undefined) hasil.nisn = parseNisn(data.nisn);
   if (data.nama !== undefined) hasil.nama = parseNama(data.nama);
-  if (data.tanggal_lahir !== undefined) hasil.tanggal_lahir = parseTanggalLahir(data.tanggal_lahir, sekarang);
+  if (data.tanggal_lahir !== undefined) hasil.tanggal_lahir = parseTanggalLahirOpsional(data.tanggal_lahir, sekarang);
   if (data.jenis_kelamin !== undefined) hasil.jenis_kelamin = parseJenisKelamin(data.jenis_kelamin);
   if (data.kelas_id !== undefined) hasil.kelas_id = validasiIdKelas(data.kelas_id);
   return hasil;

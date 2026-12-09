@@ -706,6 +706,12 @@
                   ],
                   "query": [
                     {
+                      "key": "search",
+                      "value": "5A",
+                      "description": "Nama kelas, nama siswa, atau NISN",
+                      "disabled": true
+                    },
+                    {
                       "key": "tahun_ajaran",
                       "value": "2026/2027",
                       "description": "YYYY/YYYY",
@@ -719,7 +725,7 @@
                     }
                   ]
                 },
-                "description": "Seluruh kelas milik sekolah yang login, beserta `jumlah_siswa`. Tanpa paginasi.\n\n**Query (opsional):** `tahun_ajaran` (format `YYYY/YYYY`, tahun berurutan), `tingkat` (1-6). Nilai salah → 400.\n\nScript menyimpan kelas pertama ke `kelas_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "Seluruh kelas milik sekolah yang login, beserta `jumlah_siswa`. Tanpa paginasi.\n\n**Query (opsional):** `tahun_ajaran` (format `YYYY/YYYY`, tahun berurutan), `tingkat` (1-6). Nilai salah → 400.\n\nScript menyimpan kelas pertama ke `kelas_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan.\n\n**Ringkasan:** respons membawa `ringkasan: { total_siswa, total_kelas }` sejajar `data`, untuk seluruh sekolah (tidak ikut tersaring `search`). `total_kelas` hanya kelas yang punya siswa."
               },
               "response": [],
               "event": [
@@ -737,6 +743,32 @@
               ]
             },
             {
+              "name": "GET Ringkasan Kelas",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/kelas/ringkasan",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "kelas",
+                    "ringkasan"
+                  ]
+                },
+                "description": "Hanya angka ringkasan Kelola Siswa: `{ total_siswa, total_kelas }`. Sama dengan `ringkasan` di GET Daftar Kelas.\n\n**Error:** `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
               "name": "POST Tambah Kelas",
               "request": {
                 "method": "POST",
@@ -752,7 +784,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"nama\": \"5B\",\n  \"tingkat\": 5,\n  \"tahun_ajaran\": \"2026/2027\"\n}"
+                  "raw": "{\n  \"nama\": \"5B\"\n}"
                 },
                 "url": {
                   "raw": "{{base_url}}/api/sekolah/kelas",
@@ -765,7 +797,7 @@
                     "kelas"
                   ]
                 },
-                "description": "**Body (semua wajib):** `nama` (maks 20 karakter), `tingkat` (1-6), `tahun_ajaran` (`YYYY/YYYY`, contoh `2026/2027`).\n\n**Respons 201:** data kelas. Script menyimpan id ke `kelas_id`.\n\n**Error:** `400` validasi, `409` nama kelas sudah ada pada tahun ajaran itu. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "**Body:** `nama` wajib (maks 20 karakter). `tingkat` (1-6) opsional, bila kosong diambil dari angka pertama di nama (\"5B\" menjadi 5). `tahun_ajaran` (`YYYY/YYYY`) opsional, bila kosong memakai tahun ajaran berjalan (berganti 1 Juli WIB).\n\n**Respons 201:** data kelas. Script menyimpan id ke `kelas_id`.\n\n**Error:** `400` validasi, `409` nama kelas sudah ada pada tahun ajaran itu. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": [],
               "event": [
@@ -966,7 +998,7 @@
                     "siswa"
                   ]
                 },
-                "description": "**Body (semua wajib):**\n\n| Field | Aturan |\n|---|---|\n| `nisn` | string 10 digit (string agar nol di depan tidak hilang) |\n| `nama` | 3-150 karakter |\n| `tanggal_lahir` | `YYYY-MM-DD`, bukan masa depan (WIB) |\n| `jenis_kelamin` | `L` / `P` |\n| `kelas_id` | kelas milik sekolah ini |\n\nScript menyimpan id ke `sekolah_siswa_id`.\n\n**Error:** `400` validasi, `404` kelas tidak ditemukan, `409` NISN sudah terdaftar. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "**Body (semua wajib kecuali `tanggal_lahir`):**\n\n| Field | Aturan |\n|---|---|\n| `nisn` | string 10 digit (string agar nol di depan tidak hilang) |\n| `nama` | 3-150 karakter |\n| `tanggal_lahir` | opsional; `YYYY-MM-DD`, bukan masa depan (WIB). Kosong atau tidak dikirim tersimpan `null` |\n| `jenis_kelamin` | `L` / `P` |\n| `kelas_id` | kelas milik sekolah ini |\n\nScript menyimpan id ke `sekolah_siswa_id`.\n\n**Error:** `400` validasi, `404` kelas tidak ditemukan, `409` NISN sudah terdaftar. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": [],
               "event": [
@@ -1013,7 +1045,7 @@
                     "{{sekolah_siswa_id}}"
                   ]
                 },
-                "description": "Hanya field yang dikirim yang diubah. Aturan field sama dengan *POST Tambah Siswa*.\n\n**Error:** `400`, `404`, `409` NISN bentrok. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "Hanya field yang dikirim yang diubah. Aturan field sama dengan *POST Tambah Siswa*. `tanggal_lahir: null` atau `\"\"` menghapus tanggal lahir.\n\n**Error:** `400`, `404`, `409` NISN bentrok. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": []
             },
