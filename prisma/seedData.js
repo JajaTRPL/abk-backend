@@ -70,6 +70,71 @@ const RENTANG_T_SCORE = [
   { kategori: "Parah", skor_min: 70, skor_max: null, urutan: 4 }
 ];
 
+const PANTAU = "Lanjutkan pemantauan seperti biasa dan berikan dukungan yang konsisten di rumah dan di sekolah.";
+const AMATI =
+  "Amati perkembangan anak selama beberapa minggu ke depan, catat situasi yang memicu gejala, dan diskusikan dengan orang tua/wali.";
+const KONSULTASI =
+  "Diskusikan hasil ini dengan orang tua/wali dan pertimbangkan konsultasi dengan guru BK, psikolog, atau tenaga kesehatan untuk asesmen lebih lanjut.";
+const RUJUK =
+  "Segera bicarakan dengan orang tua/wali dan rujuk anak ke psikolog, dokter, atau layanan kesehatan jiwa anak untuk pemeriksaan lebih lanjut.";
+
+/**
+ * shortcut: teks arti dan rekomendasi kategori Level 2 adalah DRAF buatan asisten (rujukan/ hanya memuat nama
+ * kategori), harus ditinjau tim atau pembimbing sebelum dipakai sungguhan; Super Admin bisa menggantinya.
+ * Format: domain → kategori → [deskripsi, rekomendasi].
+ */
+const TEKS_KATEGORI = {
+  "Gejala Somatik": {
+    Minimal: ["Keluhan fisik anak tergolong minimal.", PANTAU],
+    Rendah: ["Anak mengalami beberapa keluhan fisik ringan yang mungkin mengganggu aktivitasnya sesekali.", AMATI],
+    Sedang: ["Keluhan fisik anak cukup sering muncul dan dapat mengganggu kegiatan sehari-hari atau belajar.", KONSULTASI],
+    Tinggi: ["Keluhan fisik anak tergolong tinggi dan berpotensi mengganggu kegiatan sehari-hari secara bermakna.", RUJUK]
+  },
+  Inatensi: {
+    "Tidak ada": ["Tidak tampak kesulitan memusatkan perhatian yang bermakna.", PANTAU],
+    Ringan: ["Anak menunjukkan kesulitan memusatkan perhatian dalam tingkat ringan.", AMATI],
+    Sedang: ["Kesulitan memusatkan dan mempertahankan perhatian cukup sering muncul dan dapat memengaruhi belajar.", KONSULTASI],
+    Berat: ["Kesulitan memusatkan perhatian tergolong berat dan kemungkinan besar mengganggu belajar serta kegiatan sehari-hari.", RUJUK]
+  },
+  Depresi: {
+    "Tidak ada hingga ringan": ["Gejala suasana hati menurun tidak tampak atau sangat ringan.", PANTAU],
+    Ringan: ["Anak menunjukkan gejala suasana hati menurun dalam tingkat ringan.", AMATI],
+    Sedang: ["Gejala suasana hati menurun dan kehilangan minat cukup sering muncul.", KONSULTASI],
+    Parah: ["Gejala suasana hati menurun tergolong parah dan perlu mendapat perhatian segera.", RUJUK]
+  },
+  Kemarahan: {
+    "Tidak ada hingga ringan": ["Perasaan marah anak masih dalam batas wajar.", PANTAU],
+    Ringan: ["Anak cukup sering merasa marah atau kesal, dalam tingkat ringan.", AMATI],
+    Sedang: ["Perasaan marah cukup sering muncul dan dapat memengaruhi hubungan dengan teman atau keluarga.", KONSULTASI],
+    Parah: ["Perasaan marah tergolong parah dan berpotensi mengganggu hubungan serta kegiatan sehari-hari.", RUJUK]
+  },
+  Kecemasan: {
+    "Tidak ada hingga ringan": ["Rasa cemas anak tidak tampak atau masih sangat ringan.", PANTAU],
+    Ringan: ["Anak menunjukkan rasa cemas atau khawatir dalam tingkat ringan.", AMATI],
+    Sedang: ["Rasa cemas dan khawatir cukup sering muncul dan dapat menghambat kegiatan anak.", KONSULTASI],
+    Parah: ["Rasa cemas tergolong parah dan kemungkinan besar mengganggu kegiatan sehari-hari anak.", RUJUK]
+  },
+  Iritabilitas: {
+    "Tidak ada": ["Anak tidak tampak lebih mudah tersinggung dibanding anak seusianya.", PANTAU],
+    "Ringan - Sedang": ["Anak lebih mudah tersinggung atau kesal dibanding anak seusianya, dalam tingkat ringan hingga sedang.", AMATI],
+    "Sedang - Berat": ["Sifat mudah tersinggung anak tergolong sedang hingga berat.", KONSULTASI]
+  },
+  Mania: {
+    "Tidak signifikan": ["Cenderung tidak terkait dengan gejala mania yang signifikan.", PANTAU],
+    "Kemungkinan tinggi": [
+      "Kemungkinan tinggi terjadinya kondisi manik atau hipomanik, menandakan perlunya pengobatan dan/atau pemeriksaan diagnostik lebih lanjut.",
+      RUJUK
+    ]
+  }
+};
+
+/** Memasang teks kategori pada rentang satu domain. @param {string} domain @param {Array<object>} rentang */
+const beriTeks = (domain, rentang) =>
+  rentang.map((r) => {
+    const [deskripsi, rekomendasi] = TEKS_KATEGORI[domain][r.kategori];
+    return { ...r, deskripsi, rekomendasi };
+  });
+
 /**
  * @param {number} nomor_urut
  * @param {string} kategori_nama
@@ -221,7 +286,14 @@ const MANIA_OPSI = [
 const DESKRIPSI_7_HARI = "Pilih jawaban yang paling menggambarkan kondisi anak Anda selama TUJUH (7) HARI terakhir.";
 
 /** @param {string} domain @param {object} kolom */
-const tesLanjutan = (domain, kolom) => ({ nama: lanjutan(domain), level: 2, jenjang: "SD", rentang: [], konversi: [], ...kolom });
+const tesLanjutan = (domain, { rentang = [], ...kolom }) => ({
+  nama: lanjutan(domain),
+  level: 2,
+  jenjang: "SD",
+  konversi: [],
+  ...kolom,
+  rentang: beriTeks(domain, rentang)
+});
 
 const LEVEL_2 = [
   tesLanjutan(D.somatik, {
@@ -326,10 +398,8 @@ const LEVEL_2 = [
       (judul, i) => butir(i + 1, D.mania, judul, skala(MANIA_OPSI[i], NAIK_0_4))
     ),
     rentang: [
-      { kategori: "Tidak signifikan", skor_min: 0, skor_max: 5, urutan: 1,
-        deskripsi: "Cenderung tidak terkait dengan gejala mania yang signifikan." },
-      { kategori: "Kemungkinan tinggi", skor_min: 6, skor_max: null, urutan: 2,
-        deskripsi: "Kemungkinan tinggi terjadinya kondisi manik atau hipomanik, menandakan perlunya pengobatan dan/atau pemeriksaan diagnostik lebih lanjut." }
+      { kategori: "Tidak signifikan", skor_min: 0, skor_max: 5, urutan: 1 },
+      { kategori: "Kemungkinan tinggi", skor_min: 6, skor_max: null, urutan: 2 }
     ]
   }),
   tesLanjutan(D.kecemasan, {
@@ -495,11 +565,19 @@ export async function jalankanSeed(db, data) {
       }
     }
 
-    // Rentang kategori hanya diisi sekali; setelah itu milik Super Admin.
+    // Rentang kategori hanya dibuat sekali; setelah itu milik Super Admin.
     if (tes.rentang?.length && (await db.rentang_penilaian.count({ where: { tes_skrining_id } })) === 0) {
-      await db.rentang_penilaian.createMany({
-        data: tes.rentang.map((r) => ({ deskripsi: null, ...r, tes_skrining_id }))
-      });
+      await db.rentang_penilaian.createMany({ data: tes.rentang.map((r) => ({ ...r, tes_skrining_id })) });
+    } else {
+      // DB lama: isi deskripsi/rekomendasi yang masih kosong, per field. Teks yang sudah terisi tidak ditimpa.
+      for (const r of tes.rentang ?? []) {
+        for (const kolom of ["deskripsi", "rekomendasi"]) {
+          await db.rentang_penilaian.updateMany({
+            where: { tes_skrining_id, kategori: r.kategori, [kolom]: null },
+            data: { [kolom]: r[kolom] }
+          });
+        }
+      }
     }
 
     // Dicek dulu, bukan skipDuplicates: INSERT IGNORE pada baris yang sudah ada mengunci indeks

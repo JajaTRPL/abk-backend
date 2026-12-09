@@ -141,3 +141,44 @@ test("daftar hasil sesi contoh: hanya yang selesai, tahap, ringkasan, dan detail
     await assert.rejects(hasilSekolah.getDetailHasil(tx, sesi.sekolah_id, h.id), { statusCode: 404, message: /belum tersedia/ });
   });
 });
+
+test("hasil Level 2 baru membawa salinan teks kategori dari seed", async () => {
+  await dalamTransaksiBatal(async (tx) => {
+    const data = await buatDataSeed({ SEED_PASSWORD: "rahasia123" });
+    await jalankanSeed(tx, data);
+    const sesi = await tx.sesi_skrining.findUnique({ where: { kode: data.sesi.kode } });
+    // Siswa baru: hasil seed contoh di DB dev bisa tersimpan sebelum seed punya teks.
+    const siswa = await buatSiswaUji(tx, await tx.siswa.findUnique({ where: { nisn: "0000000001" } }), "9999999704");
+    const pertanyaan = await tx.pertanyaan.findMany({
+      where: { tes_skrining_id: sesi.tes_skrining_id },
+      include: { opsi_jawaban: true }
+    });
+
+    const { token } = await layanan.mulaiSkrining(tx, {
+      kode: sesi.kode,
+      siswa_id: siswa.id,
+      nama_responden: "Ibu Uji",
+      nomor_hp_responden: "08123456789",
+      hubungan_responden: "orang_tua",
+      persetujuan: true
+    });
+    // Butir 5 (Depresi, ambang 2) skor 2; Depresi Level 2 dijawab opsi pertama (skor 1 x 11 = 11 -> T 32,1).
+    for (const p of pertanyaan) {
+      const opsi = p.opsi_jawaban.find((o) => o.skor === (p.nomor_urut === 5 ? 2 : 0));
+      await layanan.simpanJawaban(tx, token, { pertanyaan_id: p.id, opsi_jawaban_id: opsi.id });
+    }
+    await layanan.submitLevel1(tx, token);
+    await selesaikanLanjutan(tx, token);
+
+    const { id } = await tx.hasil_skrining.findUnique({ where: { token } });
+    const d = await hasilSekolah.getDetailHasil(tx, sesi.sekolah_id, id);
+    const rentang = await tx.rentang_penilaian.findFirst({
+      where: { kategori: "Tidak ada hingga ringan", tes_skrining: { nama: "Instrumen Lanjutan Depresi" } }
+    });
+    assert.equal(d.hasil_tes[0].kategori_hasil, "Tidak ada hingga ringan");
+    assert.equal(d.hasil_tes[0].deskripsi_hasil, rentang.deskripsi);
+    assert.equal(d.hasil_tes[0].rekomendasi_hasil, rentang.rekomendasi);
+    assert.ok(d.hasil_tes[0].rekomendasi_hasil);
+    assert.ok(d.teks_level_1.rekomendasi);
+  });
+});

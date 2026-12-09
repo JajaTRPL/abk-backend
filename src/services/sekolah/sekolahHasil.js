@@ -4,6 +4,7 @@
  */
 
 import AppError from "../../utils/appError.js";
+import { teksLevel1 } from "./teksHasil.js";
 
 const statusHasil = (selesai) => (selesai ? "selesai" : "belum_selesai");
 const LEVEL_2 = { tes_skrining: { level: 2 } };
@@ -170,6 +171,7 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
   );
 
   const s = h.sesi_skrining;
+  const perlu = perluTindakLanjut(h.hasil_kategori);
 
   return {
     id: h.id,
@@ -185,7 +187,8 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
     waktu_mulai: h.waktu_mulai,
     waktu_selesai: h.waktu_selesai,
     kesimpulan: h.kesimpulan,
-    perlu_tindak_lanjut: perluTindakLanjut(h.hasil_kategori),
+    perlu_tindak_lanjut: perlu,
+    teks_level_1: teksLevel1(perlu),
     hasil_kategori: h.hasil_kategori.map((k) => ({
       kategori: k.kategori_asesmen,
       skor_tertinggi: k.skor_tertinggi,

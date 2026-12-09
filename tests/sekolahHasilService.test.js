@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as hasilService from "../src/services/sekolah/sekolahHasil.js";
+import { teksLevel1 } from "../src/services/sekolah/teksHasil.js";
 
 const SEKOLAH_ID = 10;
 const ditolak = (status, pola) => (err) => err.statusCode === status && pola.test(err.message);
@@ -212,6 +213,33 @@ test("getDetailHasil menolak hasil sekolah lain dengan 404", async () => {
   };
   await assert.rejects(hasilService.getDetailHasil(db, SEKOLAH_ID, 5), ditolak(404, /Hasil skrining tidak ditemukan/));
   assert.deepEqual(where, { id: 5, sesi_skrining: { sekolah_id: SEKOLAH_ID } });
+});
+
+test("getDetailHasil mengirim teks Level 1 sesuai perlu_tindak_lanjut", async () => {
+  const domain = (terindikasi) => ({
+    kategori_asesmen: { id: 3, nama: "Inatensi", urutan: 3 },
+    skor_tertinggi: terindikasi ? 2 : 0,
+    ambang_batas: 1,
+    terindikasi,
+    deskripsi: null,
+    rekomendasi: null
+  });
+  const detail = (terindikasi) =>
+    hasilService.getDetailHasil(
+      { hasil_skrining: { findFirst: async () => barisHasil({ selesai: true, hasil_kategori: [domain(terindikasi)] }) } },
+      SEKOLAH_ID,
+      5
+    );
+
+  const perlu = await detail(true);
+  assert.deepEqual(perlu.teks_level_1, teksLevel1(true));
+  assert.match(perlu.teks_level_1.arti, /mencapai ambang batas untuk memerlukan skrining lanjutan/);
+  assert.match(perlu.teks_level_1.rekomendasi, /berkonsultasi dengan psikolog/);
+
+  const tidak = await detail(false);
+  assert.deepEqual(tidak.teks_level_1, teksLevel1(false));
+  assert.equal(tidak.teks_level_1.rekomendasi, null);
+  assert.ok(tidak.teks_level_1.arti);
 });
 
 test("getDetailHasil memetakan identitas, responden, dan jawaban terurut level lalu nomor", async () => {
