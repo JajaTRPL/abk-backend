@@ -37,6 +37,15 @@ enum tipe_jawaban {
   ya_tidak
 }
 
+/// Cara menghitung hasil instrumen Level 2. Rancangan: docs/superpowers/specs/2026-11-30-skoring-level2-design.md
+enum metode_skoring {
+  total
+  rata_rata
+  prorata
+  t_score
+  per_item
+}
+
 model super_admin {
   id            Int      @id @default(autoincrement())
   nama          String   @db.VarChar(100)
@@ -134,6 +143,9 @@ model tes_skrining {
   jenjang        String   @db.VarChar(50)
   deskripsi      String   @db.Text
   aktif          Boolean  @default(true)
+  metode_skoring metode_skoring @default(total)
+  // Pembilang prorata: Somatik = 15 (skor diskalakan ke 15 item PHQ-15). Null bila tidak dipakai.
+  jumlah_item_acuan Int?  @db.UnsignedTinyInt
   created_at     DateTime @default(now())
   updated_at     DateTime @updatedAt
 
@@ -142,6 +154,7 @@ model tes_skrining {
   kategori_asesmen kategori_asesmen[]
   hasil_tes        hasil_tes[]
   rentang_penilaian rentang_penilaian[]
+  konversi_t_score konversi_t_score[]
   sesi_skrining    sesi_skrining[]
 
   @@index([super_admin_id])
@@ -182,6 +195,8 @@ model pertanyaan {
   pemicu_opsi_id      Int?
   pemicu_operator     String?      @db.VarChar(10)
   pemicu_nilai        Int?         @db.UnsignedTinyInt
+  // false = ditanyakan dan ditampilkan, tetapi tidak ikut dijumlahkan (Iritabilitas soal 7).
+  dihitung            Boolean      @default(true)
   created_at          DateTime     @default(now())
   updated_at          DateTime     @updatedAt
 
@@ -205,7 +220,8 @@ model opsi_jawaban {
   label         String   @db.VarChar(10)
   teks          String   @db.VarChar(255)
   penjelasan    String?  @db.VarChar(255)
-  skor          Int      @db.UnsignedTinyInt
+  // Null = tidak dinilai ("Tidak tahu" pada Penggunaan Zat Level 2). Opsi Level 1 selalu berskor.
+  skor          Int?     @db.UnsignedTinyInt
   urutan        Int      @db.UnsignedTinyInt
   url_gambar    String?  @db.VarChar(255)
   created_at    DateTime @default(now())
@@ -288,7 +304,13 @@ model hasil_tes {
   id                Int       @id @default(autoincrement())
   hasil_skrining_id Int
   tes_skrining_id   Int
+  // Skor mentah: jumlah soal dengan dihitung = true.
   total_skor        Int?      @db.UnsignedSmallInt
+  // Snapshot hasil hitung saat instrumen dikirim (D41).
+  metode_skoring    metode_skoring?
+  skor_prorata      Int?      @db.UnsignedSmallInt
+  rata_rata         Decimal?  @db.Decimal(4, 2)
+  t_score           Decimal?  @db.Decimal(4, 1)
   kategori_hasil    String?   @db.VarChar(100)
   deskripsi_hasil   String?   @db.Text
   rekomendasi_hasil String?   @db.Text
@@ -332,4 +354,19 @@ model tinjauan {
   updated_at        DateTime        @updatedAt
 
   hasil_skrining hasil_skrining @relation(fields: [hasil_skrining_id], references: [id], onDelete: Restrict)
+}
+
+/// Tabel konversi skor mentah ke T-Score (PROMIS). Hanya diisi lewat seed, tidak bisa diubah dari aplikasi.
+model konversi_t_score {
+  id              Int      @id @default(autoincrement())
+  tes_skrining_id Int
+  skor_mentah     Int      @db.UnsignedTinyInt
+  t_score         Decimal  @db.Decimal(4, 1)
+  se              Decimal  @db.Decimal(3, 1)
+  created_at      DateTime @default(now())
+  updated_at      DateTime @updatedAt
+
+  tes_skrining tes_skrining @relation(fields: [tes_skrining_id], references: [id], onDelete: Restrict)
+
+  @@unique([tes_skrining_id, skor_mentah])
 }

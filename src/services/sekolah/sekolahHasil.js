@@ -153,6 +153,9 @@ export function perluTindakLanjut(hasil_kategori) {
   return hasil_kategori.some((k) => k.terindikasi);
 }
 
+/** Kolom Decimal dibaca Prisma sebagai objek Decimal; kirim sebagai angka JSON biasa. */
+const angka = (d) => (d === null || d === undefined ? null : Number(d.toString()));
+
 /** Kolom @db.Date dibaca Prisma sebagai tengah malam UTC; format dari bagian UTC agar tanggal tidak bergeser. */
 const tanggal = (d) => (d ? d.toISOString().slice(0, 10) : null);
 
@@ -219,7 +222,6 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
 
   return {
     id: h.id,
-    // Kelas saat ini, bukan kelas saat skrining; skema belum menyimpannya (Q21).
     siswa: { nama: h.siswa.nama, nisn: h.siswa.nisn, kelas: h.siswa.kelas.nama },
     sesi: { id: s.id, nama: s.nama, kode: s.kode, tanggal_pelaksanaan: tanggal(s.tanggal_pelaksanaan) },
     responden: {
@@ -247,7 +249,11 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
       .map((t) => ({
         tes: { id: t.tes_skrining.id, nama: t.tes_skrining.nama },
         selesai: t.selesai,
+        metode_skoring: t.metode_skoring,
         total_skor: t.total_skor,
+        skor_prorata: t.skor_prorata,
+        rata_rata: angka(t.rata_rata),
+        t_score: angka(t.t_score),
         kategori_hasil: t.kategori_hasil,
         deskripsi_hasil: t.deskripsi_hasil,
         rekomendasi_hasil: t.rekomendasi_hasil

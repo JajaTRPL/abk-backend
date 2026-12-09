@@ -8,6 +8,7 @@
 import { randomUUID } from "node:crypto";
 import AppError from "../../utils/appError.js";
 import { nilaiKategori } from "./penilaianSkrining.js";
+import { cariRentang, hitungSkorLanjutan } from "./skoringLanjutan.js";
 
 /** Label netral untuk peserta; nama domain tidak boleh terbaca orang tua (D37). */
 function labelLanjutan(nomor) {
@@ -384,7 +385,7 @@ export async function submitLevel1(db, token) {
     })
   });
 
-  const total_skor = jawaban.reduce((n, j) => n + j.opsi_jawaban.skor, 0);
+  const total_skor = jawaban.reduce((n, j) => n + (j.opsi_jawaban.skor ?? 0), 0);
   await db.hasil_tes.update({
     where: {
       hasil_skrining_id_tes_skrining_id: { hasil_skrining_id: hasil.id, tes_skrining_id: level1.id }
@@ -538,11 +539,8 @@ export async function getPertanyaanLanjutan(db, token, tes_skrining_id) {
 }
 
 /**
- * Mengirim satu instrumen lanjutan.
- *
- * shortcut: Level 2 hanya menyimpan total skor per instrumen tanpa pita interpretasi; tim belum
- * menetapkan ambang dan teks hasilnya. Tambahkan saat sudah ada.
- *
+ * Mengirim satu instrumen lanjutan: menghitung skor sesuai metode instrumen, mencocokkan kategori,
+ * lalu menyimpan snapshot hasilnya (D41).
  * @param {object} db
  * @param {string} token
  * @param {number} tes_skrining_id
@@ -556,48 +554,39 @@ export async function submitLanjutan(db, token, tes_skrining_id) {
   const soal = await susunPertanyaan(db, hasil.id, tes_skrining_id);
   pastikanLengkap(soal, "Harap lengkapi seluruh pertanyaan pada bagian ini sebelum mengirim.");
 
+  const tes = baris[posisi].tes_skrining;
   const jawaban = await db.jawaban_siswa.findMany({
-    where: { hasil_skrining_id: hasil.id, pertanyaan: { tes_skrining_id } },
-    select: { opsi_jawaban: { select: { skor: true } } }
+    where: { hasil_skrining_id: hasil.id, pertanyaan: { tes_skrining_id, aktif: true } },
+    select: { pertanyaan: { select: { dihitung: true } }, opsi_jawaban: { select: { skor: true } } }
   });
-  const total_skor = jawaban.reduce((n, j) => n + j.opsi_jawaban.skor, 0);
+  const konversi =
+    tes.metode_skoring === "t_score"
+      ? await db.konversi_t_score.findMany({ where: { tes_skrining_id } })
+      : [];
 
-  let kategori_hasil = null;
-  let deskripsi_hasil = null;
-  let rekomendasi_hasil = null;
-  if (db.rentang_penilaian && typeof db.rentang_penilaian.findMany === "function") {
-    try {
-      const rentangList = await db.rentang_penilaian.findMany({
-        where: { tes_skrining_id },
-        orderBy: { urutan: "asc" }
-      });
-      if (rentangList?.length > 0) {
-        const matched = rentangList.find((r) => {
-          const min = Number(r.skor_min);
-          const max = r.skor_max !== null && r.skor_max !== undefined ? Number(r.skor_max) : null;
-          if (max !== null) {
-            return total_skor >= min && total_skor <= max;
-          }
-          return total_skor >= min;
-        });
-        if (matched) {
-          kategori_hasil = matched.kategori;
-          deskripsi_hasil = matched.deskripsi ?? null;
-          rekomendasi_hasil = matched.rekomendasi ?? null;
-        }
-      }
-    } catch {
-      // Abaikan jika model belum tersedia pada mock
-    }
-  }
+  const skor = hitungSkorLanjutan({
+    tes,
+    jawaban: jawaban.map((j) => ({ dihitung: j.pertanyaan.dihitung, skor: j.opsi_jawaban.skor })),
+    konversi
+  });
+
+  const rentang = await db.rentang_penilaian.findMany({
+    where: { tes_skrining_id },
+    orderBy: [{ urutan: "asc" }, { skor_min: "asc" }]
+  });
+  const cocok = cariRentang(rentang, skor.nilai_kategori);
 
   await db.hasil_tes.update({
     where: { hasil_skrining_id_tes_skrining_id: { hasil_skrining_id: hasil.id, tes_skrining_id } },
     data: {
-      total_skor,
-      kategori_hasil,
-      deskripsi_hasil,
-      rekomendasi_hasil,
+      total_skor: skor.total_skor,
+      metode_skoring: skor.metode_skoring,
+      skor_prorata: skor.skor_prorata,
+      rata_rata: skor.rata_rata,
+      t_score: skor.t_score,
+      kategori_hasil: cocok?.kategori ?? null,
+      deskripsi_hasil: cocok?.deskripsi ?? null,
+      rekomendasi_hasil: cocok?.rekomendasi ?? null,
       selesai: true,
       waktu_selesai: new Date()
     }
