@@ -57,6 +57,10 @@ model sekolah {
   npsn           String   @unique @db.Char(8)
   nama           String   @db.VarChar(150)
   alamat         String?  @db.VarChar(255)
+  // Wilayah administratif sekolah (form Informasi Sekolah).
+  provinsi       String?  @db.VarChar(100)
+  kabupaten_kota String?  @db.VarChar(100)
+  kecamatan      String?  @db.VarChar(100)
   email          String   @unique @db.VarChar(191)
   username       String   @unique @db.VarChar(50)
   password_hash  String   @db.VarChar(255)

@@ -134,6 +134,10 @@ async function main() {
           email: `admin_e2e_${randomNpsn}@sekolah.sch.id`,
           password: "PasswordRahasia123!",
           npsn: randomNpsn,
+          alamat: "Jl. E2E Uji No. 1",
+          provinsi: "Jawa Barat",
+          kabupaten_kota: "Kota Bandung",
+          kecamatan: "Coblong",
           aktif: true
         })
       });

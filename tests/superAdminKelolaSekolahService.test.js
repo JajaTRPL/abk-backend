@@ -120,6 +120,7 @@ test("sekolahService.tambahSekolah menolak email duplikat di sekolah atau super_
     sekolah: {
       findUnique: async ({ where }) => {
         if (where.email === "duplikat@sekolah.sch.id") return { id: 10 };
+        if (where.npsn === "99999999") return { id: 20 };
         return null;
       }
     },
@@ -131,12 +132,21 @@ test("sekolahService.tambahSekolah menolak email duplikat di sekolah atau super_
     }
   };
 
+  const dataDasar = {
+    nama: "SD Baru",
+    npsn: "20104567",
+    alamat: "Jl. Uji No. 1",
+    provinsi: "Jawa Barat",
+    kabupaten_kota: "Kota Bandung",
+    kecamatan: "Coblong",
+    password: "Password123!"
+  };
+
   await assert.rejects(
     async () =>
       sekolahService.tambahSekolah(mockDb, {
-        nama: "SD Baru",
-        email: "duplikat@sekolah.sch.id",
-        password: "Password123!"
+        ...dataDasar,
+        email: "duplikat@sekolah.sch.id"
       }),
     (err) => err.statusCode === 409 && /Email admin sekolah sudah terdaftar/.test(err.message)
   );
@@ -144,15 +154,24 @@ test("sekolahService.tambahSekolah menolak email duplikat di sekolah atau super_
   await assert.rejects(
     async () =>
       sekolahService.tambahSekolah(mockDb, {
-        nama: "SD Baru",
-        email: "admin@superadmin.id",
-        password: "Password123!"
+        ...dataDasar,
+        email: "admin@superadmin.id"
       }),
     (err) => err.statusCode === 409 && /Email sudah digunakan oleh akun Super Admin/.test(err.message)
   );
+
+  await assert.rejects(
+    async () =>
+      sekolahService.tambahSekolah(mockDb, {
+        ...dataDasar,
+        email: "baru@sekolah.sch.id",
+        npsn: "99999999"
+      }),
+    (err) => err.statusCode === 409 && /NPSN sudah terdaftar pada sekolah lain/.test(err.message)
+  );
 });
 
-test("sekolahService.tambahSekolah membuat sekolah baru dengan password ter-hash dan auto-generate npsn/username", async () => {
+test("sekolahService.tambahSekolah membuat sekolah baru dengan password ter-hash dan auto-generate username", async () => {
   let createdData = null;
 
   const mockDb = {
@@ -179,6 +198,11 @@ test("sekolahService.tambahSekolah membuat sekolah baru dengan password ter-hash
 
   const hasil = await sekolahService.tambahSekolah(mockDb, {
     nama: "SD Cempaka 03",
+    npsn: "20104567",
+    alamat: "Jl. Cempaka No. 3",
+    provinsi: "Jawa Barat",
+    kabupaten_kota: "Kota Bandung",
+    kecamatan: "Coblong",
     email: "admin@cempaka03.sch.id",
     password: "PasswordRahasia123!",
     aktif: true
@@ -187,12 +211,16 @@ test("sekolahService.tambahSekolah membuat sekolah baru dengan password ter-hash
   assert.equal(hasil.id, 5);
   assert.equal(hasil.nama, "SD Cempaka 03");
   assert.equal(hasil.email, "admin@cempaka03.sch.id");
+  assert.equal(hasil.npsn, "20104567");
+  assert.equal(hasil.alamat, "Jl. Cempaka No. 3");
+  assert.equal(hasil.provinsi, "Jawa Barat");
+  assert.equal(hasil.kabupaten_kota, "Kota Bandung");
+  assert.equal(hasil.kecamatan, "Coblong");
   assert.equal(hasil.total_sesi, 0);
   assert.equal(hasil.password_hash, undefined);
 
-  // Verifikasi NPSN 8 karakter terbuat otomatis
-  assert.ok(createdData.npsn);
-  assert.equal(createdData.npsn.length, 8);
+  // NPSN disimpan apa adanya dari klien (bukan angka acak)
+  assert.equal(createdData.npsn, "20104567");
 
   // Verifikasi username terbuat otomatis dari email
   assert.equal(createdData.username, "admin");
@@ -242,17 +270,26 @@ test("sekolahService.updateSekolah memperbarui field tanpa mengubah password bil
 
   const hasil = await sekolahService.updateSekolah(mockDb, 1, {
     nama: "SD Baru Diperbarui",
+    provinsi: "Jawa Barat",
+    kabupaten_kota: "Kota Bandung",
+    kecamatan: "Sukasari",
     aktif: false
   });
 
   assert.equal(hasil.nama, "SD Baru Diperbarui");
   assert.equal(hasil.aktif, false);
   assert.equal(hasil.total_sesi, 8);
+  assert.equal(hasil.provinsi, "Jawa Barat");
+  assert.equal(hasil.kabupaten_kota, "Kota Bandung");
+  assert.equal(hasil.kecamatan, "Sukasari");
 
   // Password tidak ada dalam payload update
   assert.equal(updatedPayload.password_hash, undefined);
   assert.equal(updatedPayload.nama, "SD Baru Diperbarui");
   assert.equal(updatedPayload.aktif, false);
+  assert.equal(updatedPayload.provinsi, "Jawa Barat");
+  assert.equal(updatedPayload.kabupaten_kota, "Kota Bandung");
+  assert.equal(updatedPayload.kecamatan, "Sukasari");
 });
 
 test("sekolahService.updateSekolah meng-hash password baru bila disediakan", async () => {
@@ -315,6 +352,11 @@ test("sekolahService.tambahSekolah menangani error Prisma P2002 (unique constrai
     async () =>
       sekolahService.tambahSekolah(mockDb, {
         nama: "SD Cempaka",
+        npsn: "20104567",
+        alamat: "Jl. Cempaka No. 1",
+        provinsi: "Jawa Barat",
+        kabupaten_kota: "Kota Bandung",
+        kecamatan: "Coblong",
         email: "cempaka@test.sch.id",
         password: "Password123!"
       }),

@@ -22,6 +22,21 @@ function teksWajib(nilai, pesan) {
 }
 
 /**
+ * Mengambil teks wilayah yang sudah dirapikan dan divalidasi panjangnya.
+ * @param {*} nilai
+ * @param {string} pesanWajib
+ * @param {string} pesanPanjang
+ * @returns {string}
+ */
+function wilayahWajib(nilai, pesanWajib, pesanPanjang) {
+  const teks = teksWajib(nilai, pesanWajib);
+  if (teks.length > 100) {
+    throw AppError.badRequest(pesanPanjang);
+  }
+  return teks;
+}
+
+/**
  * Mengubah nilai status sekolah ke boolean; menolak nilai yang ambigu agar typo tidak menonaktifkan sekolah.
  * @param {*} nilai
  * @returns {boolean}
@@ -110,12 +125,15 @@ export function validasiQueryDaftarSekolah(query = {}) {
 
 /**
  * Validasi masukan untuk membuat sekolah baru (POST).
- * Sesuai form modal 'Tambah Sekolah Baru':
+ * Sesuai form 'Informasi Sekolah' + 'Informasi Akun Sekolah':
  * - Nama Sekolah * (wajib)
- * - Email Admin Sekolah * (wajib, format email)
+ * - NPSN * (wajib, 8 digit angka)
+ * - Alamat Lengkap * (wajib)
+ * - Provinsi * / Kabupaten-Kota * / Kecamatan * (wajib, nama wilayah)
+ * - Email Sekolah * (wajib, format email)
  * - Password * (wajib, minimal 6 karakter)
  * - Status Sekolah (opsional, boolean, default: true)
- * Serta kolom skema opsional jika dikirim klien: npsn, username, alamat, kontak_telepon.
+ * Kolom skema opsional jika dikirim klien: username, kontak_telepon.
  *
  * @param {object} body
  */
@@ -130,10 +148,29 @@ export function validasiTambahSekolah(body = {}) {
     throw AppError.badRequest("Nama sekolah maksimal 150 karakter.");
   }
 
-  const emailRaw = teksWajib(data.email, "Email admin sekolah wajib diisi.");
+  // NPSN wajib diisi sesuai form Informasi Sekolah.
+  const npsn = parseNpsn(data.npsn);
+
+  // Alamat lengkap wajib diisi sesuai form Informasi Sekolah.
+  const alamatRaw = teksWajib(data.alamat, "Alamat lengkap wajib diisi.");
+  if (alamatRaw.length > 255) {
+    throw AppError.badRequest("Alamat maksimal 255 karakter.");
+  }
+  const alamat = alamatRaw;
+
+  // Wilayah administratif wajib diisi sesuai form Informasi Sekolah.
+  const provinsi = wilayahWajib(data.provinsi, "Provinsi wajib diisi.", "Provinsi maksimal 100 karakter.");
+  const kabupaten_kota = wilayahWajib(
+    data.kabupaten_kota ?? data.kabupatenKota,
+    "Kabupaten/Kota wajib diisi.",
+    "Kabupaten/Kota maksimal 100 karakter."
+  );
+  const kecamatan = wilayahWajib(data.kecamatan, "Kecamatan wajib diisi.", "Kecamatan maksimal 100 karakter.");
+
+  const emailRaw = teksWajib(data.email, "Email sekolah wajib diisi.");
   const email = emailRaw.toLowerCase();
   if (!EMAIL_REGEX.test(email)) {
-    throw AppError.badRequest("Format email admin sekolah tidak valid.");
+    throw AppError.badRequest("Format email sekolah tidak valid.");
   }
   if (email.length > 191) {
     throw AppError.badRequest("Email maksimal 191 karakter.");
@@ -148,11 +185,6 @@ export function validasiTambahSekolah(body = {}) {
 
   const aktif = data.aktif === undefined || data.aktif === null ? true : parseAktif(data.aktif);
 
-  let npsn = undefined;
-  if (data.npsn !== undefined && data.npsn !== null && String(data.npsn).trim() !== "") {
-    npsn = parseNpsn(data.npsn);
-  }
-
   let username = undefined;
   if (data.username !== undefined && data.username !== null && String(data.username).trim() !== "") {
     username = String(data.username).trim();
@@ -162,15 +194,6 @@ export function validasiTambahSekolah(body = {}) {
     if (!USERNAME_REGEX.test(username)) {
       throw AppError.badRequest("Username harus 3-50 karakter alfanumerik (boleh huruf, angka, underscore, tanda hubung).");
     }
-  }
-
-  let alamat = undefined;
-  if (data.alamat !== undefined && data.alamat !== null) {
-    alamat = String(data.alamat).trim();
-    if (alamat.length > 255) {
-      throw AppError.badRequest("Alamat maksimal 255 karakter.");
-    }
-    if (alamat === "") alamat = null;
   }
 
   let kontak_telepon = undefined;
@@ -184,22 +207,28 @@ export function validasiTambahSekolah(body = {}) {
 
   return {
     nama,
+    npsn,
+    alamat,
+    provinsi,
+    kabupaten_kota,
+    kecamatan,
     email,
     password,
     aktif,
-    npsn,
     username,
-    alamat,
     kontak_telepon
   };
 }
 
 /**
  * Validasi masukan untuk memperbarui sekolah (PUT/PATCH).
- * Sesuai form modal 'Edit Sekolah':
+ * Sesuai form 'Informasi Sekolah' + 'Informasi Akun Sekolah':
  * - Nama Sekolah * (wajib)
- * - Email Admin Sekolah * (wajib, format email)
- * - Password Baru (opsional: jika kosong, password lama dipertahankan)
+ * - NPSN * (wajib, 8 digit angka)
+ * - Alamat Lengkap * (wajib)
+ * - Provinsi * / Kabupaten-Kota * / Kecamatan * (wajib, nama wilayah)
+ * - Email Sekolah * (wajib, format email)
+ * - Password (opsional: jika kosong, password lama dipertahankan)
  * - Status Sekolah (boolean)
  *
  * @param {object} body
@@ -219,11 +248,42 @@ export function validasiUpdateSekolah(body = {}) {
     hasil.nama = nama;
   }
 
+  if (data.npsn !== undefined && data.npsn !== null && String(data.npsn).trim() !== "") {
+    hasil.npsn = parseNpsn(data.npsn);
+  }
+
+  if (data.alamat !== undefined) {
+    if (data.alamat === null || String(data.alamat).trim() === "") {
+      throw AppError.badRequest("Alamat lengkap wajib diisi.");
+    }
+    const alamat = String(data.alamat).trim();
+    if (alamat.length > 255) {
+      throw AppError.badRequest("Alamat maksimal 255 karakter.");
+    }
+    hasil.alamat = alamat;
+  }
+
+  if (data.provinsi !== undefined) {
+    hasil.provinsi = wilayahWajib(data.provinsi, "Provinsi wajib diisi.", "Provinsi maksimal 100 karakter.");
+  }
+
+  if (data.kabupaten_kota !== undefined || data.kabupatenKota !== undefined) {
+    hasil.kabupaten_kota = wilayahWajib(
+      data.kabupaten_kota ?? data.kabupatenKota,
+      "Kabupaten/Kota wajib diisi.",
+      "Kabupaten/Kota maksimal 100 karakter."
+    );
+  }
+
+  if (data.kecamatan !== undefined) {
+    hasil.kecamatan = wilayahWajib(data.kecamatan, "Kecamatan wajib diisi.", "Kecamatan maksimal 100 karakter.");
+  }
+
   if (data.email !== undefined) {
-    const emailRaw = teksWajib(data.email, "Email admin sekolah tidak boleh kosong.");
+    const emailRaw = teksWajib(data.email, "Email sekolah tidak boleh kosong.");
     const email = emailRaw.toLowerCase();
     if (!EMAIL_REGEX.test(email)) {
-      throw AppError.badRequest("Format email admin sekolah tidak valid.");
+      throw AppError.badRequest("Format email sekolah tidak valid.");
     }
     if (email.length > 191) {
       throw AppError.badRequest("Email maksimal 191 karakter.");
@@ -244,10 +304,6 @@ export function validasiUpdateSekolah(body = {}) {
     hasil.aktif = parseAktif(data.aktif);
   }
 
-  if (data.npsn !== undefined && data.npsn !== null && String(data.npsn).trim() !== "") {
-    hasil.npsn = parseNpsn(data.npsn);
-  }
-
   if (data.username !== undefined && data.username !== null && String(data.username).trim() !== "") {
     const username = String(data.username).trim();
     if (username.includes("@")) {
@@ -257,18 +313,6 @@ export function validasiUpdateSekolah(body = {}) {
       throw AppError.badRequest("Username harus 3-50 karakter alfanumerik (boleh huruf, angka, underscore, tanda hubung).");
     }
     hasil.username = username;
-  }
-
-  if (data.alamat !== undefined) {
-    if (data.alamat === null || String(data.alamat).trim() === "") {
-      hasil.alamat = null;
-    } else {
-      const alamat = String(data.alamat).trim();
-      if (alamat.length > 255) {
-        throw AppError.badRequest("Alamat maksimal 255 karakter.");
-      }
-      hasil.alamat = alamat;
-    }
   }
 
   if (data.kontak_telepon !== undefined) {

@@ -172,7 +172,10 @@ test("POST /api/super-admin/sekolah membuat sekolah baru", async () => {
   const originalCreate = prisma.sekolah.create;
   const originalAdminFindUnique = prisma.super_admin?.findUnique;
 
-  prisma.sekolah.findUnique = async () => null;
+  prisma.sekolah.findUnique = async ({ where }) => {
+    if (where.npsn === "20104567" || where.email === "admin@cempaka03.sch.id") return null;
+    return null;
+  };
   if (prisma.super_admin) {
     prisma.super_admin.findUnique = async () => null;
   }
@@ -197,7 +200,27 @@ test("POST /api/super-admin/sekolah membuat sekolah baru", async () => {
       });
       assert.equal(resErr.status, 400);
 
-      // 2. Sukses tambah sekolah baru (sesuai input modal)
+      // 2. Validasi error saat NPSN tidak 8 digit
+      const resNpsn = await fetch(`${baseUrl}/api/super-admin/sekolah`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${tokenAdmin}`
+        },
+        body: JSON.stringify({
+          nama: "SD Cempaka 03",
+          npsn: "123",
+          alamat: "Jl. Cempaka No. 3",
+          provinsi: "Jawa Barat",
+          kabupaten_kota: "Kota Bandung",
+          kecamatan: "Coblong",
+          email: "admin@cempaka03.sch.id",
+          password: "PasswordRahasia123!"
+        })
+      });
+      assert.equal(resNpsn.status, 400);
+
+      // 3. Sukses tambah sekolah baru (sesuai form Informasi Sekolah + Informasi Akun Sekolah)
       const resOk = await fetch(`${baseUrl}/api/super-admin/sekolah`, {
         method: "POST",
         headers: {
@@ -206,6 +229,11 @@ test("POST /api/super-admin/sekolah membuat sekolah baru", async () => {
         },
         body: JSON.stringify({
           nama: "SD Cempaka 03",
+          npsn: "20104567",
+          alamat: "Jl. Cempaka No. 3",
+          provinsi: "Jawa Barat",
+          kabupaten_kota: "Kota Bandung",
+          kecamatan: "Coblong",
           email: "admin@cempaka03.sch.id",
           password: "PasswordRahasia123!",
           aktif: true
@@ -217,6 +245,11 @@ test("POST /api/super-admin/sekolah membuat sekolah baru", async () => {
       assert.equal(bodyOk.success, true);
       assert.equal(bodyOk.message, "Sekolah berhasil ditambahkan.");
       assert.equal(bodyOk.data.nama, "SD Cempaka 03");
+      assert.equal(bodyOk.data.npsn, "20104567");
+      assert.equal(bodyOk.data.alamat, "Jl. Cempaka No. 3");
+      assert.equal(bodyOk.data.provinsi, "Jawa Barat");
+      assert.equal(bodyOk.data.kabupaten_kota, "Kota Bandung");
+      assert.equal(bodyOk.data.kecamatan, "Coblong");
       assert.equal(bodyOk.data.email, "admin@cempaka03.sch.id");
       assert.equal(bodyOk.data.aktif, true);
       assert.equal(bodyOk.data.total_sesi, 0);
@@ -275,6 +308,11 @@ test("PUT dan PATCH /api/super-admin/sekolah/:id memperbarui data sekolah", asyn
         },
         body: JSON.stringify({
           nama: "SD Sukamaju Diperbarui",
+          npsn: "12345678",
+          alamat: "Jl. Merdeka No. 10",
+          provinsi: "Jawa Barat",
+          kabupaten_kota: "Kota Bandung",
+          kecamatan: "Sukasari",
           email: "admin@sukamaju.sch.id",
           password: "", // Kosongkan jika tidak ingin mengubah password
           aktif: false
@@ -285,6 +323,10 @@ test("PUT dan PATCH /api/super-admin/sekolah/:id memperbarui data sekolah", asyn
       const bodyPut = await resPut.json();
       assert.equal(bodyPut.success, true);
       assert.equal(bodyPut.data.nama, "SD Sukamaju Diperbarui");
+      assert.equal(bodyPut.data.alamat, "Jl. Merdeka No. 10");
+      assert.equal(bodyPut.data.provinsi, "Jawa Barat");
+      assert.equal(bodyPut.data.kabupaten_kota, "Kota Bandung");
+      assert.equal(bodyPut.data.kecamatan, "Sukasari");
       assert.equal(bodyPut.data.aktif, false);
       assert.equal(bodyPut.data.password_hash, undefined);
 

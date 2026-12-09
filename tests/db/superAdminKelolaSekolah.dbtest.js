@@ -95,6 +95,11 @@ test("DB: tambahSekolah menyimpan sekolah baru dan password dapat diverifikasi",
 
     const baru = await sekolahService.tambahSekolah(tx, {
       nama: "SD Cempaka 03 Uji",
+      npsn: "20109999",
+      alamat: "Jl. Cempaka Uji No. 3",
+      provinsi: "Jawa Barat",
+      kabupaten_kota: "Kota Bandung",
+      kecamatan: "Coblong",
       email: "cempaka03@uji.sch.id",
       password: plainPassword,
       aktif: true
@@ -103,15 +108,21 @@ test("DB: tambahSekolah menyimpan sekolah baru dan password dapat diverifikasi",
     assert.ok(baru.id);
     assert.equal(baru.nama, "SD Cempaka 03 Uji");
     assert.equal(baru.email, "cempaka03@uji.sch.id");
+    assert.equal(baru.npsn, "20109999");
+    assert.equal(baru.alamat, "Jl. Cempaka Uji No. 3");
+    assert.equal(baru.provinsi, "Jawa Barat");
+    assert.equal(baru.kabupaten_kota, "Kota Bandung");
+    assert.equal(baru.kecamatan, "Coblong");
     assert.equal(baru.aktif, true);
     assert.equal(baru.total_sesi, 0);
-    assert.ok(baru.npsn);
-    assert.equal(baru.npsn.length, 8);
     assert.ok(baru.username);
 
     // Verifikasi data mentah di database dan hash password
     const diDb = await tx.sekolah.findUnique({ where: { id: baru.id } });
     assert.ok(diDb);
+    assert.equal(diDb.provinsi, "Jawa Barat");
+    assert.equal(diDb.kabupaten_kota, "Kota Bandung");
+    assert.equal(diDb.kecamatan, "Coblong");
     const cekPassword = await bcrypt.compare(plainPassword, diDb.password_hash);
     assert.equal(cekPassword, true);
   });
@@ -136,14 +147,23 @@ test("DB: updateSekolah mengubah data profil dan password secara selektif", asyn
     // 1. Update nama dan status tanpa mengubah password
     const update1 = await sekolahService.updateSekolah(tx, sekolah.id, {
       nama: "SD Asli Diubah",
+      provinsi: "Jawa Tengah",
+      kabupaten_kota: "Kota Semarang",
+      kecamatan: "Banyumanik",
       aktif: false
     });
 
     assert.equal(update1.nama, "SD Asli Diubah");
     assert.equal(update1.aktif, false);
+    assert.equal(update1.provinsi, "Jawa Tengah");
+    assert.equal(update1.kabupaten_kota, "Kota Semarang");
+    assert.equal(update1.kecamatan, "Banyumanik");
 
     const db1 = await tx.sekolah.findUnique({ where: { id: sekolah.id } });
     assert.equal(db1.password_hash, hashLama);
+    assert.equal(db1.provinsi, "Jawa Tengah");
+    assert.equal(db1.kabupaten_kota, "Kota Semarang");
+    assert.equal(db1.kecamatan, "Banyumanik");
 
     // 2. Update dengan password baru
     const passwordBaru = "PasswordBaruGanti999!";

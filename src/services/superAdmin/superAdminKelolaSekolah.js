@@ -7,20 +7,6 @@ import bcrypt from "bcrypt";
 import AppError from "../../utils/appError.js";
 
 /**
- * Menghasilkan 8-digit NPSN unik acak bila tidak disediakan oleh klien.
- * @param {object} db Prisma client / transaction
- * @returns {Promise<string>}
- */
-async function buatNpsnUnik(db) {
-  for (let i = 0; i < 20; i++) {
-    const kandidat = String(Math.floor(10000000 + Math.random() * 90000000));
-    const ada = await db.sekolah.findUnique({ where: { npsn: kandidat } });
-    if (!ada) return kandidat;
-  }
-  throw AppError.badRequest("Gagal membuat NPSN unik otomatis. Silakan masukkan NPSN secara manual.");
-}
-
-/**
  * Menghasilkan username unik dari email atau nama sekolah bila tidak disediakan.
  * @param {object} db Prisma client / transaction
  * @param {string} email
@@ -62,6 +48,9 @@ function formatSekolah(s) {
     email: s.email,
     username: s.username,
     alamat: s.alamat ?? null,
+    provinsi: s.provinsi ?? null,
+    kabupaten_kota: s.kabupaten_kota ?? null,
+    kecamatan: s.kecamatan ?? null,
     kontak_telepon: s.kontak_telepon ?? null,
     aktif: s.aktif,
     total_sesi: s._count?.sesi_skrining ?? 0,
@@ -166,16 +155,21 @@ export async function getDetailSekolah(db, id) {
 
 /**
  * Menambahkan sekolah baru beserta akun admin sekolah.
+ * Sesuai form 'Informasi Sekolah' + 'Informasi Akun Sekolah':
+ * nama, npsn, alamat, provinsi, kabupaten_kota, kecamatan, email, password, aktif.
  *
  * @param {object} db Prisma client / transaction
  * @param {{
  *   nama: string,
+ *   npsn: string,
+ *   alamat: string,
+ *   provinsi: string,
+ *   kabupaten_kota: string,
+ *   kecamatan: string,
  *   email: string,
  *   password: string,
  *   aktif?: boolean,
- *   npsn?: string,
  *   username?: string,
- *   alamat?: string | null,
  *   kontak_telepon?: string | null
  * }} data
  */
@@ -199,16 +193,12 @@ export async function tambahSekolah(db, data) {
     }
   }
 
-  // 3. Tentukan NPSN (jika diisi periksa keunikan, jika belum buat otomatis)
-  let npsn = data.npsn;
-  if (npsn) {
-    const npsnAda = await db.sekolah.findUnique({ where: { npsn } });
-    if (npsnAda) {
-      throw AppError.conflict("NPSN sudah terdaftar pada sekolah lain.");
-    }
-  } else {
-    npsn = await buatNpsnUnik(db);
+  // 3. NPSN wajib dari klien; periksa keunikan
+  const npsnAda = await db.sekolah.findUnique({ where: { npsn: data.npsn } });
+  if (npsnAda) {
+    throw AppError.conflict("NPSN sudah terdaftar pada sekolah lain.");
   }
+  const npsn = data.npsn;
 
   // 4. Tentukan Username (jika diisi periksa keunikan, jika belum buat otomatis dari email/nama)
   let username = data.username;
@@ -234,6 +224,9 @@ export async function tambahSekolah(db, data) {
         username,
         password_hash,
         alamat: data.alamat ?? null,
+        provinsi: data.provinsi ?? null,
+        kabupaten_kota: data.kabupaten_kota ?? null,
+        kecamatan: data.kecamatan ?? null,
         kontak_telepon: data.kontak_telepon ?? null,
         aktif: data.aktif !== undefined ? Boolean(data.aktif) : true
       },
@@ -265,17 +258,22 @@ export async function tambahSekolah(db, data) {
 
 /**
  * Memperbarui data sekolah yang sudah ada.
+ * Field mengikuti form 'Informasi Sekolah' + 'Informasi Akun Sekolah':
+ * nama, npsn, alamat, provinsi, kabupaten_kota, kecamatan, email, password, aktif.
  *
  * @param {object} db Prisma client / transaction
  * @param {number} id ID sekolah
  * @param {{
  *   nama?: string,
+ *   npsn?: string,
+ *   alamat?: string,
+ *   provinsi?: string,
+ *   kabupaten_kota?: string,
+ *   kecamatan?: string,
  *   email?: string,
  *   password?: string,
  *   aktif?: boolean,
- *   npsn?: string,
  *   username?: string,
- *   alamat?: string | null,
  *   kontak_telepon?: string | null
  * }} data
  */
@@ -345,6 +343,18 @@ export async function updateSekolah(db, id, data) {
 
   if (data.alamat !== undefined) {
     updateData.alamat = data.alamat;
+  }
+
+  if (data.provinsi !== undefined) {
+    updateData.provinsi = data.provinsi;
+  }
+
+  if (data.kabupaten_kota !== undefined) {
+    updateData.kabupaten_kota = data.kabupaten_kota;
+  }
+
+  if (data.kecamatan !== undefined) {
+    updateData.kecamatan = data.kecamatan;
   }
 
   if (data.kontak_telepon !== undefined) {

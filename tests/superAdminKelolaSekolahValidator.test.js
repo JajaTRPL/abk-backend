@@ -46,15 +46,25 @@ test("validasiQueryDaftarSekolah mengatur nilai default dan batas dengan benar",
 });
 
 test("validasiTambahSekolah memvalidasi input wajib", () => {
-  // Sukses dengan field minimal (sesuai UI Modal Tambah Sekolah)
+  // Sukses dengan field form Informasi Sekolah + Informasi Akun Sekolah
   const valid = validasiTambahSekolah({
     nama: "  SDN Sukamaju 01  ",
+    npsn: " 20104567 ",
+    alamat: "  Jl. Pendidikan No. 1  ",
+    provinsi: " Jawa Barat ",
+    kabupaten_kota: " Kota Bandung ",
+    kecamatan: " Coblong ",
     email: " Admin@Sukamaju.sch.id ",
     password: "Password123!",
     aktif: true
   });
 
   assert.equal(valid.nama, "SDN Sukamaju 01");
+  assert.equal(valid.npsn, "20104567");
+  assert.equal(valid.alamat, "Jl. Pendidikan No. 1");
+  assert.equal(valid.provinsi, "Jawa Barat");
+  assert.equal(valid.kabupaten_kota, "Kota Bandung");
+  assert.equal(valid.kecamatan, "Coblong");
   assert.equal(valid.email, "admin@sukamaju.sch.id");
   assert.equal(valid.password, "Password123!");
   assert.equal(valid.aktif, true);
@@ -63,23 +73,42 @@ test("validasiTambahSekolah memvalidasi input wajib", () => {
   assert.throws(() => validasiTambahSekolah({}), /Nama sekolah wajib diisi/);
   assert.throws(() => validasiTambahSekolah({ nama: "SD" }), /Nama sekolah minimal 3 karakter/);
 
+  // Gagal jika NPSN kosong atau bukan 8 digit angka
+  const dasar = {
+    nama: "SD Test",
+    npsn: "20104567",
+    alamat: "Jl. Test No. 1",
+    provinsi: "Jawa Barat",
+    kabupaten_kota: "Kota Bandung",
+    kecamatan: "Coblong",
+    email: "admin@test.com",
+    password: "password123"
+  };
+  assert.throws(() => validasiTambahSekolah({ ...dasar, npsn: undefined }), /NPSN harus terdiri dari 8 digit angka/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, npsn: "123" }), /NPSN harus terdiri dari 8 digit angka/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, npsn: "ABCD-123" }), /NPSN harus terdiri dari 8 digit angka/);
+
+  // Gagal jika alamat kosong
+  assert.throws(() => validasiTambahSekolah({ ...dasar, alamat: "   " }), /Alamat lengkap wajib diisi/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, alamat: undefined }), /Alamat lengkap wajib diisi/);
+
+  // Gagal jika wilayah kosong
+  assert.throws(() => validasiTambahSekolah({ ...dasar, provinsi: "" }), /Provinsi wajib diisi/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, kabupaten_kota: "" }), /Kabupaten\/Kota wajib diisi/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, kecamatan: "" }), /Kecamatan wajib diisi/);
+  assert.throws(() => validasiTambahSekolah({ ...dasar, provinsi: "x".repeat(101) }), /Provinsi maksimal 100 karakter/);
+
   // Gagal jika email kosong atau format tidak valid
   assert.throws(
-    () => validasiTambahSekolah({ nama: "SD Test", email: "bukan-email" }),
-    /Format email admin sekolah tidak valid/
+    () => validasiTambahSekolah({ ...dasar, email: "bukan-email" }),
+    /Format email sekolah tidak valid/
   );
 
   // Gagal jika password kosong atau terlalu pendek
   assert.throws(
-    () => validasiTambahSekolah({ nama: "SD Test", email: "admin@test.com", password: "123" }),
+    () => validasiTambahSekolah({ ...dasar, password: "123" }),
     /Password minimal 6 karakter/
   );
-
-  // Gagal jika NPSN disediakan tapi bukan 8 digit angka
-  const dasar = { nama: "SD Test", email: "admin@test.com", password: "password123" };
-  assert.throws(() => validasiTambahSekolah({ ...dasar, npsn: "123" }), /NPSN harus terdiri dari 8 digit angka/);
-  assert.throws(() => validasiTambahSekolah({ ...dasar, npsn: "ABCD-123" }), /NPSN harus terdiri dari 8 digit angka/);
-  assert.equal(validasiTambahSekolah({ ...dasar, npsn: " 20104567 " }).npsn, "20104567");
 
   // Status aktif: default true, string true/false/1/0 diterima, nilai lain ditolak
   assert.equal(validasiTambahSekolah(dasar).aktif, true);
@@ -92,9 +121,7 @@ test("validasiTambahSekolah memvalidasi input wajib", () => {
   assert.throws(
     () =>
       validasiTambahSekolah({
-        nama: "SD Test",
-        email: "admin@test.com",
-        password: "password123",
+        ...dasar,
         username: "user@invalid"
       }),
     /Username tidak boleh mengandung karakter '@'/
@@ -128,11 +155,30 @@ test("validasiUpdateSekolah memvalidasi pembaruan parsial", () => {
   assert.equal(validasiUpdateSekolah({ password: " Rahasia123 " }).password, " Rahasia123 ");
   assert.equal(validasiUpdateSekolah({ password: "   " }).password, undefined);
   assert.equal(
-    validasiTambahSekolah({ nama: "SD Test", email: "a@test.com", password: " Rahasia123 " }).password,
+    validasiTambahSekolah({
+      nama: "SD Test",
+      npsn: "20104567",
+      alamat: "Jl. Test No. 1",
+      provinsi: "Jawa Barat",
+      kabupaten_kota: "Kota Bandung",
+      kecamatan: "Coblong",
+      email: "a@test.com",
+      password: " Rahasia123 "
+    }).password,
     " Rahasia123 "
   );
   assert.throws(
-    () => validasiTambahSekolah({ nama: "SD Test", email: "a@test.com", password: "   " }),
+    () =>
+      validasiTambahSekolah({
+        nama: "SD Test",
+        npsn: "20104567",
+        alamat: "Jl. Test No. 1",
+        provinsi: "Jawa Barat",
+        kabupaten_kota: "Kota Bandung",
+        kecamatan: "Coblong",
+        email: "a@test.com",
+        password: "   "
+      }),
     /Password admin sekolah wajib diisi/
   );
 
@@ -140,7 +186,7 @@ test("validasiUpdateSekolah memvalidasi pembaruan parsial", () => {
   assert.throws(() => validasiUpdateSekolah({ password: "123" }), /Password baru minimal 6 karakter/);
 
   // Email tidak valid ditolak
-  assert.throws(() => validasiUpdateSekolah({ email: "invalid-email" }), /Format email admin sekolah tidak valid/);
+  assert.throws(() => validasiUpdateSekolah({ email: "invalid-email" }), /Format email sekolah tidak valid/);
 
   // Typo status tidak boleh diam-diam menonaktifkan sekolah
   assert.throws(() => validasiUpdateSekolah({ aktif: "yes" }), /harus bernilai true atau false/);
@@ -150,4 +196,21 @@ test("validasiUpdateSekolah memvalidasi pembaruan parsial", () => {
   // NPSN harus angka
   assert.throws(() => validasiUpdateSekolah({ npsn: "1234567a" }), /NPSN harus terdiri dari 8 digit angka/);
   assert.equal(validasiUpdateSekolah({ npsn: "20104567" }).npsn, "20104567");
+
+  // Wilayah administratif
+  const wilayah = validasiUpdateSekolah({
+    alamat: "Jl. Baru No. 2",
+    provinsi: "Jawa Timur",
+    kabupatenKota: "Kota Surabaya",
+    kecamatan: "Gubeng"
+  });
+  assert.equal(wilayah.alamat, "Jl. Baru No. 2");
+  assert.equal(wilayah.provinsi, "Jawa Timur");
+  assert.equal(wilayah.kabupaten_kota, "Kota Surabaya");
+  assert.equal(wilayah.kecamatan, "Gubeng");
+
+  assert.throws(() => validasiUpdateSekolah({ alamat: "  " }), /Alamat lengkap wajib diisi/);
+  assert.throws(() => validasiUpdateSekolah({ provinsi: "" }), /Provinsi wajib diisi/);
+  assert.throws(() => validasiUpdateSekolah({ kabupaten_kota: "" }), /Kabupaten\/Kota wajib diisi/);
+  assert.throws(() => validasiUpdateSekolah({ kecamatan: "" }), /Kecamatan wajib diisi/);
 });
