@@ -184,7 +184,7 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "if (pm.response.code === 200 && body.data && body.data.token) {",
-                  "  pm.collectionVariables.set(\"auth_token\", body.data.token);",
+                  "  pm.environment.set(\"auth_token\", body.data.token);",
                   "  console.log(\"auth_token tersimpan, role:\", body.data.role);",
                   "}"
                 ]
@@ -279,7 +279,7 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "if (pm.response.code === 200 && body.data) {",
-                  "  pm.collectionVariables.set(\"kode_sesi\", body.data.kode);",
+                  "  pm.environment.set(\"kode_sesi\", body.data.kode);",
                   "  console.log(\"sesi milik:\", body.data.sekolah.nama);",
                   "}"
                 ]
@@ -325,7 +325,7 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "if (pm.response.code === 200 && Array.isArray(body.data) && body.data.length > 0) {",
-                  "  pm.collectionVariables.set(\"siswa_id\", String(body.data[0].id));",
+                  "  pm.environment.set(\"siswa_id\", String(body.data[0].id));",
                   "  console.log(\"siswa dipilih:\", body.data[0].nama, body.data[0].kelas);",
                   "}"
                 ]
@@ -394,7 +394,7 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "if (body.data && body.data.token) {",
-                  "  pm.collectionVariables.set(\"token\", body.data.token);",
+                  "  pm.environment.set(\"token\", body.data.token);",
                   "  console.log(\"token percobaan tersimpan untuk:\", body.data.nama_siswa);",
                   "}"
                 ]
@@ -442,8 +442,8 @@
                   "const belum = body.data.pertanyaan.find((p) => p.jawaban_terpilih === null);",
                   "const butir = belum || body.data.pertanyaan[0];",
                   "if (butir) {",
-                  "  pm.collectionVariables.set(\"pertanyaan_id\", String(butir.id));",
-                  "  pm.collectionVariables.set(\"opsi_jawaban_id\", String(butir.opsi_jawaban[0].id));",
+                  "  pm.environment.set(\"pertanyaan_id\", String(butir.id));",
+                  "  pm.environment.set(\"opsi_jawaban_id\", String(butir.opsi_jawaban[0].id));",
                   "  console.log(`butir ${butir.nomor_urut} siap dijawab; progres ${body.data.total_dijawab}/${body.data.total_soal}`);",
                   "}"
                 ]
@@ -535,7 +535,7 @@
                   "if (pm.response.code !== 200 || !body.data) { return; }",
                   "const aktif = body.data.daftar_instrumen.find((i) => i.status === \"aktif\");",
                   "if (aktif) {",
-                  "  pm.collectionVariables.set(\"tes_skrining_id\", String(aktif.tes_skrining_id));",
+                  "  pm.environment.set(\"tes_skrining_id\", String(aktif.tes_skrining_id));",
                   "  console.log(\"bagian aktif:\", aktif.label);",
                   "} else {",
                   "  console.log(\"tidak ada bagian aktif; seluruh selesai:\", body.data.seluruh_selesai);",
@@ -577,8 +577,8 @@
                   "const belum = body.data.pertanyaan.find((p) => p.jawaban_terpilih === null);",
                   "const butir = belum || body.data.pertanyaan[0];",
                   "if (butir) {",
-                  "  pm.collectionVariables.set(\"pertanyaan_id\", String(butir.id));",
-                  "  pm.collectionVariables.set(\"opsi_jawaban_id\", String(butir.opsi_jawaban[0].id));",
+                  "  pm.environment.set(\"pertanyaan_id\", String(butir.id));",
+                  "  pm.environment.set(\"opsi_jawaban_id\", String(butir.opsi_jawaban[0].id));",
                   "  console.log(`${body.data.label}: butir ${butir.nomor_urut}, progres ${body.data.total_dijawab}/${body.data.total_soal}`);",
                   "}"
                 ]
@@ -647,7 +647,7 @@
                 "exec": [
                   "const body = pm.response.json();",
                   "if (pm.response.code === 200 && body.data && body.data.token) {",
-                  "  pm.collectionVariables.set(\"token_sekolah\", body.data.token);",
+                  "  pm.environment.set(\"token_sekolah\", body.data.token);",
                   "  console.log(\"token_sekolah tersimpan, role:\", body.data.role);",
                   "}"
                 ]
@@ -730,7 +730,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
                     ]
                   }
                 }
@@ -776,7 +776,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"kelas_id\", String(nilai)); console.log(\"kelas_id:\", nilai); }"
                     ]
                   }
                 }
@@ -905,7 +905,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
                     ]
                   }
                 }
@@ -977,7 +977,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"sekolah_siswa_id\", String(nilai)); console.log(\"sekolah_siswa_id:\", nilai); }"
                     ]
                   }
                 }
@@ -1080,7 +1080,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sekolah_tes_id\", String(nilai)); console.log(\"sekolah_tes_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"sekolah_tes_id\", String(nilai)); console.log(\"sekolah_tes_id:\", nilai); }"
                     ]
                   }
                 }
@@ -1138,7 +1138,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (Array.isArray(body.data) && body.data[0] ? body.data[0].id : undefined) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }"
                     ]
                   }
                 }
@@ -1184,8 +1184,8 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (body.data && body.data.id) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }",
-                      "if (pm.response.code === 201 && body.data && body.data.kode) { pm.collectionVariables.set(\"kode_sesi\", body.data.kode); console.log(\"kode_sesi:\", body.data.kode); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"sesi_id\", String(nilai)); console.log(\"sesi_id:\", nilai); }",
+                      "if (pm.response.code === 201 && body.data && body.data.kode) { pm.environment.set(\"kode_sesi\", body.data.kode); console.log(\"kode_sesi:\", body.data.kode); }"
                     ]
                   }
                 }
@@ -1369,7 +1369,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "const nilai = pm.response.code < 300 ? (body.data && Array.isArray(body.data.items) && body.data.items[0] ? body.data.items[0].id : undefined) : undefined;",
-                      "if (nilai !== undefined && nilai !== null) { pm.collectionVariables.set(\"hasil_id\", String(nilai)); console.log(\"hasil_id:\", nilai); }"
+                      "if (nilai !== undefined && nilai !== null) { pm.environment.set(\"hasil_id\", String(nilai)); console.log(\"hasil_id:\", nilai); }"
                     ]
                   }
                 }
@@ -1533,7 +1533,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 200 && Array.isArray(body.data) && body.data.length > 0) {",
-                      "  pm.collectionVariables.set(\"sekolah_id\", String(body.data[0].id));",
+                      "  pm.environment.set(\"sekolah_id\", String(body.data[0].id));",
                       "  console.log(\"sekolah_id:\", body.data[0].id);",
                       "}"
                     ]
@@ -1581,7 +1581,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 201 && body.data) {",
-                      "  pm.collectionVariables.set(\"sekolah_id\", String(body.data.id));",
+                      "  pm.environment.set(\"sekolah_id\", String(body.data.id));",
                       "  console.log(\"sekolah dibuat, id:\", body.data.id);",
                       "}"
                     ]
@@ -1805,7 +1805,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 200 && Array.isArray(body.data) && body.data.length > 0) {",
-                      "  pm.collectionVariables.set(\"kategori_id\", String(body.data[0].id));",
+                      "  pm.environment.set(\"kategori_id\", String(body.data[0].id));",
                       "  console.log(\"kategori_id:\", body.data[0].id);",
                       "}"
                     ]
@@ -1891,8 +1891,8 @@
                       "if (pm.response.code !== 200 || !Array.isArray(body.data)) { return; }",
                       "const l1 = body.data.find((t) => t.level === 1);",
                       "const l2 = body.data.find((t) => t.level === 2);",
-                      "if (l1) pm.collectionVariables.set(\"tes_l1_id\", String(l1.id));",
-                      "if (l2) pm.collectionVariables.set(\"tes_l2_id\", String(l2.id));",
+                      "if (l1) pm.environment.set(\"tes_l1_id\", String(l1.id));",
+                      "if (l2) pm.environment.set(\"tes_l2_id\", String(l2.id));",
                       "console.log(\"tes_l1_id:\", l1 && l1.id, \"tes_l2_id:\", l2 && l2.id);"
                     ]
                   }
@@ -1939,7 +1939,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 201 && body.data) {",
-                      "  pm.collectionVariables.set(body.data.level === 2 ? \"tes_l2_id\" : \"tes_l1_id\", String(body.data.id));",
+                      "  pm.environment.set(body.data.level === 2 ? \"tes_l2_id\" : \"tes_l1_id\", String(body.data.id));",
                       "  console.log(\"tes dibuat, id:\", body.data.id, \"level:\", body.data.level);",
                       "}"
                     ]
@@ -2105,7 +2105,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 200 && Array.isArray(body.data) && body.data.length > 0) {",
-                      "  pm.collectionVariables.set(\"sa_pertanyaan_id\", String(body.data[0].id));",
+                      "  pm.environment.set(\"sa_pertanyaan_id\", String(body.data[0].id));",
                       "  console.log(\"sa_pertanyaan_id:\", body.data[0].id);",
                       "}"
                     ]
@@ -2191,7 +2191,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 201 && body.data) {",
-                      "  pm.collectionVariables.set(\"sa_pertanyaan_id\", String(body.data.id));",
+                      "  pm.environment.set(\"sa_pertanyaan_id\", String(body.data.id));",
                       "  console.log(\"pertanyaan dibuat, id:\", body.data.id);",
                       "}"
                     ]
@@ -2510,7 +2510,7 @@
                       "const body = pm.response.json();",
                       "const d = body.data || {};",
                       "if (pm.response.code === 200 && d.level === 2 && Array.isArray(d.rentang) && d.rentang.length > 0) {",
-                      "  pm.collectionVariables.set(\"rentang_id\", String(d.rentang[0].id));",
+                      "  pm.environment.set(\"rentang_id\", String(d.rentang[0].id));",
                       "  console.log(\"rentang_id:\", d.rentang[0].id);",
                       "}"
                     ]
@@ -2596,7 +2596,7 @@
                     "exec": [
                       "const body = pm.response.json();",
                       "if (pm.response.code === 201 && body.data) {",
-                      "  pm.collectionVariables.set(\"rentang_id\", String(body.data.id));",
+                      "  pm.environment.set(\"rentang_id\", String(body.data.id));",
                       "  console.log(\"rentang dibuat, id:\", body.data.id);",
                       "}"
                     ]

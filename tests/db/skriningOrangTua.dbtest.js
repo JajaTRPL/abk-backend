@@ -345,8 +345,8 @@ test("submitLevel1 menyimpan hasil per domain beserta ambang yang dipakai", asyn
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    // Inatensi (butir 3) berambang 1, jadi skor 1 menandainya; domain lain tetap 0.
-    await isiPenuh(tx, r, token, { 3: 1 });
+    // Inatensi (butir 4) berambang 1, jadi skor 1 menandainya; domain lain tetap 0.
+    await isiPenuh(tx, r, token, { 4: 1 });
 
     const hasil = await layanan.submitLevel1(tx, token);
 
@@ -364,7 +364,7 @@ test("submitLevel1 menyimpan hasil per domain beserta ambang yang dipakai", asyn
     assert.equal(inatensi.skor_tertinggi, 1);
     assert.equal(inatensi.ambang_batas, 1);
 
-    const somatik = perDomain.find((h) => h.kategori_asesmen.nama === "Somatik");
+    const somatik = perDomain.find((h) => h.kategori_asesmen.nama === "Gejala Somatik");
     assert.equal(somatik.terindikasi, false);
 
     assert.equal(hasil.selesai, false, "masih ada instrumen lanjutan");
@@ -375,7 +375,7 @@ test("submitLevel1 hanya menugaskan instrumen domain yang terindikasi", async ()
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1 });
+    await isiPenuh(tx, r, token, { 4: 1 });
 
     await layanan.submitLevel1(tx, token);
 
@@ -420,7 +420,7 @@ test("submitLevel1 menolak percobaan yang sudah dikirim", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1 });
+    await isiPenuh(tx, r, token, { 4: 1 });
     await layanan.submitLevel1(tx, token);
 
     await assert.rejects(layanan.submitLevel1(tx, token), { statusCode: 400 });
@@ -431,8 +431,8 @@ test("dashboard lanjutan memakai label netral dan membuka satu per satu", async 
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    // Inatensi (urutan 2) dan Depresi (urutan 3) sama-sama ditandai.
-    await isiPenuh(tx, r, token, { 3: 1, 4: 2 });
+    // Inatensi (urutan 3) dan Depresi (urutan 4) sama-sama ditandai.
+    await isiPenuh(tx, r, token, { 4: 1, 5: 2 });
     await layanan.submitLevel1(tx, token);
 
     const dash = await layanan.getDashboardTindakLanjut(tx, token);
@@ -459,7 +459,7 @@ test("instrumen lanjutan terkunci tidak bisa dibuka lebih dulu", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1, 4: 2 });
+    await isiPenuh(tx, r, token, { 4: 1, 5: 2 });
     await layanan.submitLevel1(tx, token);
 
     const dash = await layanan.getDashboardTindakLanjut(tx, token);
@@ -475,7 +475,7 @@ test("submit instrumen lanjutan menyimpan total skor lalu membuka yang berikutny
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1, 4: 2 });
+    await isiPenuh(tx, r, token, { 4: 1, 5: 2 });
     await layanan.submitLevel1(tx, token);
 
     const dash = await layanan.getDashboardTindakLanjut(tx, token);
@@ -512,7 +512,7 @@ test("percobaan selesai setelah instrumen lanjutan terakhir dikirim", async () =
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1 });
+    await isiPenuh(tx, r, token, { 4: 1 });
     await layanan.submitLevel1(tx, token);
 
     const dash = await layanan.getDashboardTindakLanjut(tx, token);
@@ -539,7 +539,7 @@ test("submit instrumen lanjutan menolak jawaban yang belum lengkap", async () =>
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const { token } = await mulai(tx, r);
-    await isiPenuh(tx, r, token, { 3: 1 });
+    await isiPenuh(tx, r, token, { 4: 1 });
     await layanan.submitLevel1(tx, token);
 
     const dash = await layanan.getDashboardTindakLanjut(tx, token);

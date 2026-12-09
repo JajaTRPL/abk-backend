@@ -2,6 +2,8 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/lib/prisma.js";
 import { buatDataSeed, jalankanSeed } from "../../prisma/seedData.js";
+import { jalankanSeedContoh, SESI_CONTOH, SKENARIO } from "../../prisma/seedContoh.js";
+import { getDetailHasil } from "../../src/services/sekolah/sekolahHasil.js";
 import { dalamTransaksiBatal } from "./helpers.js";
 
 after(() => prisma.$disconnect());
@@ -61,8 +63,41 @@ test("seed menghubungkan domain ke instrumen lanjutannya", async () => {
     assert.equal(inatensi.ambang_batas, 1);
     assert.equal(inatensi.tes_skrining.level, 2);
 
-    const somatik = await tx.kategori_asesmen.findFirst({ where: { nama: "Somatik" } });
-    assert.equal(somatik.tes_skrining_id, null);
+    const psikosis = await tx.kategori_asesmen.findFirst({ where: { nama: "Psikosis" } });
+    assert.equal(psikosis.tes_skrining_id, null);
+  });
+});
+
+test("seed contoh mengisi hasil skrining lewat layanan dan aman dijalankan dua kali", async () => {
+  const data = await buatDataSeed({ SEED_PASSWORD: "rahasia123" });
+
+  await dalamTransaksiBatal(async (tx) => {
+    await jalankanSeed(tx, data);
+    await jalankanSeedContoh(tx, data);
+    await jalankanSeedContoh(tx, data);
+
+    const sesi = await tx.sesi_skrining.findUnique({ where: { kode: SESI_CONTOH.kode } });
+    assert.equal(await tx.hasil_skrining.count({ where: { sesi_skrining_id: sesi.id } }), SKENARIO.length);
+
+    // Setiap instrumen Level 2 punya minimal satu hasil yang sudah dikirim.
+    const selesaiL2 = await tx.hasil_tes.findMany({
+      where: { selesai: true, tes_skrining: { level: 2 }, hasil_skrining: { sesi_skrining_id: sesi.id } },
+      distinct: ["tes_skrining_id"],
+      select: { tes_skrining_id: true }
+    });
+    assert.equal(selesaiL2.length, data.tes.filter((t) => t.level === 2).length);
+
+    // Contoh Figma: Depresi skor mentah 36 -> T-Score 68,7 -> Sedang.
+    const siswa = await tx.siswa.findUnique({ where: { nisn: "0000000005" } });
+    const h = await tx.hasil_skrining.findUnique({
+      where: { siswa_id_sesi_skrining_id: { siswa_id: siswa.id, sesi_skrining_id: sesi.id } }
+    });
+    const d = await getDetailHasil(tx, sesi.sekolah_id, h.id);
+    const { total_skor, skor_prorata, t_score, kategori_hasil } = d.hasil_tes[0];
+    assert.deepEqual({ total_skor, skor_prorata, t_score, kategori_hasil }, {
+      total_skor: 36, skor_prorata: 36, t_score: 68.7, kategori_hasil: "Sedang"
+    });
+    assert.equal(d.status, "selesai");
   });
 });
 

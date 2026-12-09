@@ -404,7 +404,11 @@ test("submitLanjutan menyimpan snapshot kategori_hasil, deskripsi_hasil, dan rek
     },
     hasil_tes: {
       findMany: async () => [
-        { tes_skrining_id: 10, selesai: false, tes_skrining: { level: 2, kategori_asesmen: [{ urutan: 1 }] } }
+        {
+          tes_skrining_id: 10,
+          selesai: false,
+          tes_skrining: { level: 2, metode_skoring: "total", jumlah_item_acuan: null, kategori_asesmen: [{ urutan: 1 }] }
+        }
       ],
       update: async ({ data }) => {
         updatedHasilTes = data;
@@ -417,7 +421,7 @@ test("submitLanjutan menyimpan snapshot kategori_hasil, deskripsi_hasil, dan rek
     },
     jawaban_siswa: {
       findMany: async () => [
-        { pertanyaan_id: 201, opsi_jawaban: { skor: 4 }, opsi_jawaban_id: 1 }
+        { pertanyaan_id: 201, pertanyaan: { dihitung: true }, opsi_jawaban: { skor: 4 }, opsi_jawaban_id: 1 }
       ]
     },
     rentang_penilaian: {

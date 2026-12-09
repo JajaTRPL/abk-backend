@@ -141,8 +141,10 @@ test("5. GET /api/super-admin/tes-skrining/:id/penilaian membaca konfigurasi Lev
   const tokenAdmin = buatTestToken("SUPER_ADMIN", 1);
   const origTesFindUnique = prisma.tes_skrining.findUnique;
   const origRentangFindMany = prisma.rentang_penilaian.findMany;
+  const origKonversiFindMany = prisma.konversi_t_score.findMany;
 
-  prisma.tes_skrining.findUnique = async () => ({ id: 10, level: 2, nama: "LEVEL 2 Inatensi", jenjang: "SD" });
+  prisma.tes_skrining.findUnique = async () => ({ id: 10, level: 2, nama: "LEVEL 2 Depresi", jenjang: "SD", metode_skoring: "t_score" });
+  prisma.konversi_t_score.findMany = async () => [];
   prisma.rentang_penilaian.findMany = async () => [
     { id: 1, tes_skrining_id: 10, kategori: "Normal", skor_min: 0, skor_max: 54, urutan: 1 },
     { id: 2, tes_skrining_id: 10, kategori: "Klinis", skor_min: 55, skor_max: null, urutan: 2 }
@@ -163,6 +165,7 @@ test("5. GET /api/super-admin/tes-skrining/:id/penilaian membaca konfigurasi Lev
   } finally {
     prisma.tes_skrining.findUnique = origTesFindUnique;
     prisma.rentang_penilaian.findMany = origRentangFindMany;
+    prisma.konversi_t_score.findMany = origKonversiFindMany;
   }
 });
 
