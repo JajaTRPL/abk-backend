@@ -9,7 +9,6 @@ import { randomUUID } from "node:crypto";
 import AppError from "../../utils/appError.js";
 import { nilaiKategori } from "./penilaianSkrining.js";
 import { cariRentang, hitungSkorLanjutan } from "./skoringLanjutan.js";
-import { hitungTampil } from "./percabangan.js";
 
 /** Label netral untuk peserta; nama domain tidak boleh terbaca orang tua (D37). */
 function labelLanjutan(nomor) {
@@ -194,13 +193,13 @@ async function ambilPercobaan(db, token) {
 }
 
 /**
- * Memuat butir aktif satu instrumen, jawaban tersimpan, dan butir mana yang ditanyakan
- * menurut kondisi pemicu (percabangan).
+ * Menyusun daftar butir satu instrumen beserta jawaban yang sudah tersimpan.
+ * Skor opsi tidak pernah dikirim ke peserta.
  * @param {object} db
  * @param {number} hasil_skrining_id
  * @param {number} tes_skrining_id
  */
-async function muatButir(db, hasil_skrining_id, tes_skrining_id) {
+async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
   const pertanyaan = await db.pertanyaan.findMany({
     where: { tes_skrining_id, aktif: true },
     include: { opsi_jawaban: { orderBy: { urutan: "asc" } } },
@@ -213,47 +212,16 @@ async function muatButir(db, hasil_skrining_id, tes_skrining_id) {
   });
 
   const terpilih = new Map(jawaban.map((j) => [j.pertanyaan_id, j.opsi_jawaban_id]));
-  return { pertanyaan, terpilih, tampil: hitungTampil(pertanyaan, terpilih) };
-}
-
-/**
- * Jawaban milik butir yang tidak ditanyakan (mis. jawaban pemicunya diganti) dibuang saat instrumen
- * dikirim, agar tidak ikut dinilai maupun tampil di detail hasil.
- * @param {object} db
- * @param {number} hasil_skrining_id
- * @param {{ pertanyaan: Array<{ id: number }>, terpilih: Map<number, number>, tampil: Set<number> }} butir
- */
-async function buangJawabanTidakBerlaku(db, hasil_skrining_id, butir) {
-  const tidakBerlaku = butir.pertanyaan
-    .filter((p) => !butir.tampil.has(p.id) && butir.terpilih.has(p.id))
-    .map((p) => p.id);
-  if (tidakBerlaku.length > 0) {
-    await db.jawaban_siswa.deleteMany({ where: { hasil_skrining_id, pertanyaan_id: { in: tidakBerlaku } } });
-  }
-}
-
-/**
- * Menyusun daftar butir satu instrumen beserta jawaban yang sudah tersimpan.
- * Butir bercabang yang belum memenuhi kondisi tetap dikirim dengan `tampil: false` supaya peserta bisa
- * memunculkannya tanpa memuat ulang; total soal hanya menghitung butir yang ditanyakan.
- * Skor opsi tidak pernah dikirim ke peserta.
- * @param {object} db
- * @param {number} hasil_skrining_id
- * @param {number} tes_skrining_id
- */
-async function susunPertanyaan(db, hasil_skrining_id, tes_skrining_id) {
-  const { pertanyaan, terpilih, tampil } = await muatButir(db, hasil_skrining_id, tes_skrining_id);
 
   return {
-    total_soal: tampil.size,
-    total_dijawab: [...tampil].filter((id) => terpilih.has(id)).length,
+    total_soal: pertanyaan.length,
+    total_dijawab: jawaban.length,
     pertanyaan: pertanyaan.map((p) => ({
       id: p.id,
       nomor_urut: p.nomor_urut,
       teks: p.teks,
       tipe_jawaban: p.tipe_jawaban,
       url_gambar: p.url_gambar,
-      tampil: tampil.has(p.id),
       jawaban_terpilih: terpilih.get(p.id) ?? null,
       opsi_jawaban: p.opsi_jawaban.map((o) => ({
         id: o.id,
@@ -301,7 +269,7 @@ export async function simpanJawaban(db, token, { pertanyaan_id, opsi_jawaban_id 
 
   const opsi = await db.opsi_jawaban.findFirst({
     where: { id: opsi_jawaban_id, pertanyaan_id },
-    select: { id: true, pertanyaan: { select: { tes_skrining_id: true } } }
+    select: { id: true }
   });
   if (!opsi) throw AppError.badRequest("Opsi jawaban tidak cocok dengan pertanyaan yang dipilih.");
 
@@ -315,13 +283,7 @@ export async function simpanJawaban(db, token, { pertanyaan_id, opsi_jawaban_id 
 
   const total_dijawab = await db.jawaban_siswa.count({ where: { hasil_skrining_id: hasil.id } });
 
-  // Jawaban ini bisa memunculkan/menyembunyikan butir bercabang di instrumen yang sama.
-  const tes_skrining_id = opsi.pertanyaan?.tes_skrining_id;
-  const pertanyaan_tampil = tes_skrining_id
-    ? [...(await muatButir(db, hasil.id, tes_skrining_id)).tampil]
-    : undefined;
-
-  return { token, pertanyaan_id, opsi_jawaban_id, total_dijawab, pertanyaan_tampil };
+  return { token, pertanyaan_id, opsi_jawaban_id, total_dijawab };
 }
 
 /**
@@ -332,7 +294,7 @@ export async function simpanJawaban(db, token, { pertanyaan_id, opsi_jawaban_id 
  */
 function pastikanLengkap(soal, pesan) {
   const belum = soal.pertanyaan
-    .filter((p) => p.tampil !== false && p.jawaban_terpilih === null)
+    .filter((p) => p.jawaban_terpilih === null)
     .map((p) => ({ id: p.id, nomor_urut: p.nomor_urut }));
 
   if (belum.length > 0) {
@@ -380,17 +342,13 @@ export async function submitLevel1(db, token) {
   const soal = await susunPertanyaan(db, hasil.id, level1.id);
   pastikanLengkap(soal, "Harap lengkapi seluruh pertanyaan sebelum mengirimkan jawaban.");
 
-  const butir = await muatButir(db, hasil.id, level1.id);
-  await buangJawabanTidakBerlaku(db, hasil.id, butir);
-
   const pertanyaan = await db.pertanyaan.findMany({
     where: { tes_skrining_id: level1.id, aktif: true },
     select: { id: true, kategori_asesmen_id: true }
   });
 
-  // Hanya butir yang ditanyakan yang dinilai; domain tetap dicatat walau semua butirnya tidak ditanyakan.
   const jawaban = await db.jawaban_siswa.findMany({
-    where: { hasil_skrining_id: hasil.id, pertanyaan_id: { in: [...butir.tampil] } },
+    where: { hasil_skrining_id: hasil.id, pertanyaan: { tes_skrining_id: level1.id } },
     select: { pertanyaan_id: true, opsi_jawaban: { select: { skor: true } } }
   });
 
@@ -596,12 +554,9 @@ export async function submitLanjutan(db, token, tes_skrining_id) {
   const soal = await susunPertanyaan(db, hasil.id, tes_skrining_id);
   pastikanLengkap(soal, "Harap lengkapi seluruh pertanyaan pada bagian ini sebelum mengirim.");
 
-  const butir = await muatButir(db, hasil.id, tes_skrining_id);
-  await buangJawabanTidakBerlaku(db, hasil.id, butir);
-
   const tes = baris[posisi].tes_skrining;
   const jawaban = await db.jawaban_siswa.findMany({
-    where: { hasil_skrining_id: hasil.id, pertanyaan_id: { in: [...butir.tampil] } },
+    where: { hasil_skrining_id: hasil.id, pertanyaan: { tes_skrining_id, aktif: true } },
     select: { pertanyaan: { select: { dihitung: true } }, opsi_jawaban: { select: { skor: true } } }
   });
   const konversi =
