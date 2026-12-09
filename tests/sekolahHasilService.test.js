@@ -241,7 +241,7 @@ test("getDetailHasil memetakan snapshot hasil_kategori dan hasil_tes Level 2", a
 });
 
 // ---------------------------------------------------------------------------------------------
-// Tambahan di luar rancangan Fagan: kolom ekstra daftar/detail dan tinjauan sekolah.
+// Tambahan di luar rancangan Fagan: kolom ekstra daftar/detail.
 
 test("getDaftarHasil: data tambahan di kunci tambahan, kolom bawaan tetap", async () => {
   const db = {
@@ -257,7 +257,6 @@ test("getDaftarHasil: data tambahan di kunci tambahan, kolom bawaan tetap", asyn
           waktu_mulai: new Date("2026-11-24T03:00:00Z"),
           waktu_selesai: null,
           siswa: { id: 1, nama: "Siswa Satu", nisn: "0000000001", kelas: { id: 4, nama: "4A" } },
-          tinjauan: null,
           hasil_kategori: [{ terindikasi: true, kategori_asesmen: { nama: "Depresi", urutan: 4 } }],
           hasil_tes: [{ tes_skrining: { level: 1 } }, { tes_skrining: { level: 2 } }]
         }
@@ -271,30 +270,4 @@ test("getDaftarHasil: data tambahan di kunci tambahan, kolom bawaan tetap", asyn
   assert.equal(x.level1_selesai, true);
   assert.equal(x.tahap, "level2");
   assert.deepEqual(x.domain_terindikasi, ["Depresi"]);
-  assert.equal(x.tinjauan, "belum_ditinjau");
-});
-
-test("simpanTinjauan menolak hasil yang belum selesai", async () => {
-  const db = { hasil_skrining: { findFirst: async () => ({ id: 7, selesai: false }) } };
-  await assert.rejects(hasilService.simpanTinjauan(db, SEKOLAH_ID, 7, { status: "dirujuk", catatan: null }), {
-    statusCode: 409,
-    message: "Hasil skrining belum selesai."
-  });
-});
-
-test("simpanTinjauan melakukan upsert satu baris per hasil", async () => {
-  let arg;
-  const db = {
-    hasil_skrining: { findFirst: async () => ({ id: 7, selesai: true }) },
-    tinjauan: {
-      upsert: async (a) => {
-        arg = a;
-        return { status: "dirujuk", catatan: "Ke psikolog", updated_at: new Date() };
-      }
-    }
-  };
-  const hasil = await hasilService.simpanTinjauan(db, SEKOLAH_ID, 7, { status: "dirujuk", catatan: "Ke psikolog" });
-  assert.deepEqual(arg.where, { hasil_skrining_id: 7 });
-  assert.deepEqual(arg.create, { status: "dirujuk", catatan: "Ke psikolog", hasil_skrining_id: 7 });
-  assert.equal(hasil.status, "dirujuk");
 });

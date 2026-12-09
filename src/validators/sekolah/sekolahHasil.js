@@ -1,14 +1,12 @@
 /**
- * Validator Masukan Rute Sekolah - Hasil Sesi Skrining dan Tinjauan.
+ * Validator Masukan Rute Sekolah - Hasil Sesi Skrining.
  * Mengembalikan nilai yang sudah dirapikan untuk service.
  */
 
 import AppError from "../../utils/appError.js";
 import { validasiIdKelas } from "./sekolahKelas.js";
 
-export const STATUS_TINJAUAN = ["belum_ditinjau", "sudah_ditinjau", "dirujuk"];
 const TAHAP = ["level1", "level2"];
-const MAKS_CATATAN = 2000;
 
 const kosongNilai = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
 
@@ -33,9 +31,9 @@ export function validasiIdHasil(nilai) {
 
 /**
  * Validasi query daftar hasil. Paginasi yang salah kembali ke default, status yang salah ditolak.
- * Filter kelas_id, terindikasi, tinjauan, dan tahap adalah tambahan di luar rancangan Fagan.
+ * Filter kelas_id, terindikasi, dan tahap adalah tambahan di luar rancangan Fagan.
  * @returns {{ page: number, limit: number, search?: string, status?: "selesai" | "belum_selesai",
- *   kelas_id?: number, terindikasi?: boolean, tinjauan?: string, tahap?: string }}
+ *   kelas_id?: number, terindikasi?: boolean, tahap?: string }}
  */
 export function validasiQueryDaftarHasil(query = {}) {
   let page = Number(query.page);
@@ -66,29 +64,7 @@ export function validasiQueryDaftarHasil(query = {}) {
   // Kunci tambahan hanya disertakan bila diisi, agar hasil tetap sama dengan rancangan Fagan.
   if (kelas_id !== undefined) result.kelas_id = kelas_id;
   if (terindikasi !== undefined) result.terindikasi = terindikasi;
-  const tinjauan = pilihan(query.tinjauan, STATUS_TINJAUAN, "Status tinjauan");
-  if (tinjauan) result.tinjauan = tinjauan;
   const tahap = pilihan(query.tahap, TAHAP, "Tahap skrining");
   if (tahap) result.tahap = tahap;
   return result;
-}
-
-/**
- * Validasi body tinjauan. `catatan` boleh kosong (disimpan null).
- * @returns {{ status: string, catatan: string | null }}
- */
-export function validasiTinjauan(body) {
-  const data = body ?? {};
-  const status = pilihan(data.status, STATUS_TINJAUAN, "Status tinjauan");
-  if (!status) throw AppError.badRequest("Status tinjauan wajib diisi.");
-
-  let catatan = null;
-  if (!kosongNilai(data.catatan)) {
-    if (typeof data.catatan !== "string") throw AppError.badRequest("Catatan tinjauan harus berupa teks.");
-    catatan = data.catatan.trim();
-    if (catatan.length > MAKS_CATATAN) {
-      throw AppError.badRequest(`Catatan tinjauan maksimal ${MAKS_CATATAN} karakter.`);
-    }
-  }
-  return { status, catatan };
 }

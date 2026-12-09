@@ -26,12 +26,6 @@ enum status_sesi {
   selesai
 }
 
-enum status_tinjauan {
-  belum_ditinjau
-  sudah_ditinjau
-  dirujuk
-}
-
 enum tipe_jawaban {
   skala
   ya_tidak
@@ -256,7 +250,6 @@ model hasil_skrining {
   jawaban_siswa  jawaban_siswa[]
   hasil_kategori hasil_kategori[]
   hasil_tes      hasil_tes[]
-  tinjauan       tinjauan?
 
   @@unique([siswa_id, sesi_skrining_id])
   @@index([sesi_skrining_id])
@@ -342,18 +335,6 @@ model rentang_penilaian {
   tes_skrining tes_skrining @relation(fields: [tes_skrining_id], references: [id], onDelete: Cascade)
 
   @@index([tes_skrining_id])
-}
-
-/// Tindak lanjut sekolah atas satu hasil skrining. Tidak ada baris berarti belum_ditinjau.
-model tinjauan {
-  id                Int             @id @default(autoincrement())
-  hasil_skrining_id Int             @unique
-  status            status_tinjauan
-  catatan           String?         @db.Text
-  created_at        DateTime        @default(now())
-  updated_at        DateTime        @updatedAt
-
-  hasil_skrining hasil_skrining @relation(fields: [hasil_skrining_id], references: [id], onDelete: Restrict)
 }
 
 /// Tabel konversi skor mentah ke T-Score (PROMIS). Hanya diisi lewat seed, tidak bisa diubah dari aplikasi.

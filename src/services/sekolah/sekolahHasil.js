@@ -3,8 +3,8 @@
  * Hasil dibatasi lewat sesi_skrining.sekolah_id; milik sekolah lain diperlakukan sebagai tidak ada (404).
  *
  * Bentuk respons mengikuti rancangan Fagan (getDaftarHasil/getDetailHasil) apa adanya. Data yang dipakai
- * frontend tetapi belum ada di rancangan itu (tahap, tinjauan, skor maksimal, dsb.) dikumpulkan di kunci
- * `tambahan`, sampai tersedia versi resminya. Tinjauan (simpanTinjauan) belum ada di rancangan Fagan.
+ * frontend tetapi belum ada di rancangan itu (tahap, skor maksimal, dsb.) dikumpulkan di kunci
+ * `tambahan`, sampai tersedia versi resminya.
  */
 
 import AppError from "../../utils/appError.js";
@@ -29,9 +29,9 @@ export function nomorWa(nomor) {
  * @param {number} sekolahId
  * @param {number} sesiId
  * @param {{ page: number, limit: number, search?: string, status?: "selesai" | "belum_selesai",
- *   kelas_id?: number, terindikasi?: boolean, tinjauan?: string, tahap?: "level1" | "level2" }} params
+ *   kelas_id?: number, terindikasi?: boolean, tahap?: "level1" | "level2" }} params
  */
-export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 10, search, status, kelas_id, terindikasi, tinjauan, tahap }) {
+export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 10, search, status, kelas_id, terindikasi, tahap }) {
   const sesi = await db.sesi_skrining.findFirst({
     where: { id: sesiId, sekolah_id: sekolahId },
     select: { id: true, nama: true, kode: true, status: true }
@@ -47,11 +47,6 @@ export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 
   if (kelas_id !== undefined) and.push({ siswa: { kelas_id } });
   if (terindikasi === true) and.push({ hasil_kategori: { some: { terindikasi: true } } });
   if (terindikasi === false) and.push({ hasil_kategori: { none: { terindikasi: true } } });
-  if (tinjauan === "belum_ditinjau") {
-    and.push({ OR: [{ tinjauan: { is: null } }, { tinjauan: { is: { status: "belum_ditinjau" } } }] });
-  } else if (tinjauan) {
-    and.push({ tinjauan: { is: { status: tinjauan } } });
-  }
   if (tahap === "level2") and.push({ hasil_tes: { some: { tes_skrining: { level: 2 } } } });
   if (tahap === "level1") and.push({ hasil_tes: { none: { tes_skrining: { level: 2 } } } });
   if (and.length > 0) where.AND = and;
@@ -69,7 +64,6 @@ export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 
         waktu_mulai: true,
         waktu_selesai: true,
         siswa: { select: { id: true, nama: true, nisn: true, kelas: { select: { id: true, nama: true } } } },
-        tinjauan: { select: { status: true } },
         hasil_kategori: {
           select: { terindikasi: true, kategori_asesmen: { select: { nama: true, urutan: true } } },
           orderBy: { kategori_asesmen: { urutan: "asc" } }
@@ -108,8 +102,7 @@ export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 
             waktu_mulai: h.waktu_mulai,
             waktu_selesai: h.waktu_selesai,
             jumlah_domain_terindikasi: terindikasiList.length,
-            domain_terindikasi: terindikasiList,
-            tinjauan: h.tinjauan?.status ?? "belum_ditinjau"
+            domain_terindikasi: terindikasiList
           }
         ];
       })
@@ -159,12 +152,6 @@ const angka = (d) => (d === null || d === undefined ? null : Number(d.toString()
 /** Kolom @db.Date dibaca Prisma sebagai tengah malam UTC; format dari bagian UTC agar tanggal tidak bergeser. */
 const tanggal = (d) => (d ? d.toISOString().slice(0, 10) : null);
 
-function formatTinjauan(t) {
-  return t
-    ? { status: t.status, catatan: t.catatan, updated_at: t.updated_at }
-    : { status: "belum_ditinjau", catatan: null, updated_at: null };
-}
-
 /**
  * @param {object} db
  * @param {number} sekolahId
@@ -176,7 +163,6 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
     include: {
       siswa: { select: { id: true, nama: true, nisn: true, jenis_kelamin: true, kelas: { select: { id: true, nama: true } } } },
       sesi_skrining: { select: { id: true, nama: true, kode: true, status: true, tanggal_pelaksanaan: true } },
-      tinjauan: true,
       hasil_kategori: {
         include: { kategori_asesmen: { select: { id: true, nama: true, urutan: true } } },
         orderBy: { kategori_asesmen: { urutan: "asc" } }
@@ -268,7 +254,6 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
       selesai: h.selesai,
       tahap: tahapDari(h.hasil_tes),
       waktu_persetujuan: h.waktu_persetujuan,
-      tinjauan: formatTinjauan(h.tinjauan),
       // Skor maksimal instrumen Level 2 per id tes = jumlah skor opsi tertinggi tiap butir aktif.
       skor_maksimal: Object.fromEntries(
         h.hasil_tes
@@ -282,23 +267,3 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
   };
 }
 
-/**
- * Menyimpan (upsert) satu tinjauan per hasil. Hanya untuk hasil yang sudah selesai.
- * Belum ada di rancangan Fagan; sementara memakai versi ini.
- * @param {object} db
- * @param {number} sekolahId
- * @param {number} id
- * @param {{ status: string, catatan: string | null }} data
- */
-export async function simpanTinjauan(db, sekolahId, id, data) {
-  const hasil = await db.hasil_skrining.findFirst({ where: { id, sesi_skrining: { sekolah_id: sekolahId } } });
-  if (!hasil) throw AppError.notFound("Hasil skrining tidak ditemukan.");
-  if (!hasil.selesai) throw AppError.conflict("Hasil skrining belum selesai.");
-
-  const t = await db.tinjauan.upsert({
-    where: { hasil_skrining_id: id },
-    update: data,
-    create: { ...data, hasil_skrining_id: id }
-  });
-  return formatTinjauan(t);
-}
