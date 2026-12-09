@@ -85,6 +85,7 @@ Token login dikirim di body respons dan sebagai cookie HTTP-only `token`. Endpoi
 | `npm start` | Menjalankan server tanpa auto-reload |
 | `npm test` | Menjalankan seluruh test (`node:test` melalui `tsx`); sebagian butuh MySQL menyala |
 | `npm run test:db` | Menjalankan test database; setiap test di-rollback |
+| `npm run test:db:bersih` | Membuat DB sementara `<DB_NAME>_uji`, lalu migrate, seed, dan test di sana, kemudian menghapusnya lagi. DB pengembangan tidak disentuh. Butuh `DB_ROOT_PASSWORD`; tambah `-- --simpan` agar DB uji tidak dihapus |
 | `npm run test:screening` | Menjalankan test alur percabangan skrining saja |
 | `npm run db:generate` | Membuat ulang Prisma Client |
 | `npm run db:migrate` | Membuat dan menjalankan migrasi Prisma |
