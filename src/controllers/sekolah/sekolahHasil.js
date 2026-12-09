@@ -17,7 +17,7 @@ export async function getDaftarHasil(req, res, next) {
     const hasil = await hasilService.getDaftarHasil(prisma, req.user.id, sesiId, params);
     return ApiResponse.success(res, {
       message: "Data hasil sesi skrining berhasil dimuat.",
-      data: { sesi: hasil.sesi, items: hasil.items },
+      data: { sesi: hasil.sesi, ringkasan: hasil.ringkasan, items: hasil.items },
       meta: { pagination: hasil.pagination }
     });
   } catch (err) {

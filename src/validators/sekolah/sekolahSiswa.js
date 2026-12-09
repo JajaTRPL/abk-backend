@@ -30,20 +30,30 @@ function parseNama(nilai) {
 }
 
 /**
- * Tanggal kalender tanpa jam, disimpan sebagai tengah malam UTC (kolom @db.Date).
+ * Tanggal kalender YYYY-MM-DD sebagai tengah malam UTC, sama dengan cara Prisma membaca kolom @db.Date.
+ * Dipakai juga filter tanggal sesi.
+ * @param {unknown} nilai
+ * @param {string} pesan pesan 400 bila format salah atau tanggal tidak nyata
+ * @returns {Date}
+ */
+export function parseTanggal(nilai, pesan) {
+  const cocok = typeof nilai === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(nilai.trim()) : null;
+  if (!cocok) throw AppError.badRequest(pesan);
+
+  const tanggal = new Date(Date.UTC(Number(cocok[1]), Number(cocok[2]) - 1, Number(cocok[3])));
+  // Menolak tanggal yang digeser Date, misalnya 2017-02-30 menjadi 2 Maret.
+  if (tanggal.toISOString().slice(0, 10) !== cocok[0]) throw AppError.badRequest(pesan);
+  return tanggal;
+}
+
+/**
  * "Masa depan" dihitung terhadap tanggal hari ini menurut WIB.
  * @returns {Date}
  */
 function parseTanggalLahir(nilai, sekarang) {
-  const cocok = typeof nilai === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(nilai.trim()) : null;
-  if (!cocok) throw AppError.badRequest(PESAN_TANGGAL);
-
-  const tanggal = new Date(Date.UTC(Number(cocok[1]), Number(cocok[2]) - 1, Number(cocok[3])));
-  // Menolak tanggal yang digeser Date, misalnya 2017-02-30 menjadi 2 Maret.
-  if (tanggal.toISOString().slice(0, 10) !== cocok[0]) throw AppError.badRequest(PESAN_TANGGAL);
-
+  const tanggal = parseTanggal(nilai, PESAN_TANGGAL);
   const hariIniWib = new Date(sekarang.getTime() + WIB_MS).toISOString().slice(0, 10);
-  if (cocok[0] > hariIniWib) throw AppError.badRequest("Tanggal lahir tidak boleh di masa depan.");
+  if (tanggal.toISOString().slice(0, 10) > hariIniWib) throw AppError.badRequest("Tanggal lahir tidak boleh di masa depan.");
   return tanggal;
 }
 

@@ -104,6 +104,13 @@ test("GET /api/sekolah/sesi mengembalikan data dan pagination", async () => {
 
       const salah = await req(base, "GET", "/sekolah/sesi?status=menunggu");
       assert.equal(salah.status, 400);
+
+      const terbalik = await req(base, "GET", "/sekolah/sesi?tanggal_dari=2026-09-30&tanggal_sampai=2026-09-01");
+      assert.equal(terbalik.status, 400);
+      assert.match((await terbalik.json()).message, /Tanggal awal tidak boleh setelah tanggal akhir/);
+
+      const gabungan = await req(base, "GET", "/sekolah/sesi?search=ABC&tanggal_dari=2026-09-01&sort=asc");
+      assert.equal(gabungan.status, 200);
     });
   } finally {
     pulihkan();

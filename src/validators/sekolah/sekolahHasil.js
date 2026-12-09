@@ -4,6 +4,7 @@
  */
 
 import AppError from "../../utils/appError.js";
+import { kosong, validasiIdKelas } from "./sekolahKelas.js";
 
 /**
  * Validasi parameter URL :id hasil skrining.
@@ -18,8 +19,10 @@ export function validasiIdHasil(nilai) {
 }
 
 /**
- * Validasi query daftar hasil. Paginasi yang salah kembali ke default, status yang salah ditolak.
- * @returns {{ page: number, limit: number, search?: string, status?: "selesai" | "belum_selesai" }}
+ * Validasi query daftar hasil. Paginasi yang salah kembali ke default; tahap, kelas_id, dan sort yang salah ditolak.
+ * Query `status` lama diabaikan: daftar hanya berisi hasil yang sudah selesai.
+ * @returns {{ page: number, limit: number, search?: string, tahap?: "level_1" | "level_1_dan_2",
+ *   kelas_id?: number, sort: "asc" | "desc" }}
  */
 export function validasiQueryDaftarHasil(query = {}) {
   let page = Number(query.page);
@@ -31,11 +34,15 @@ export function validasiQueryDaftarHasil(query = {}) {
 
   const search = typeof query.search === "string" && query.search.trim() !== "" ? query.search.trim() : undefined;
 
-  const kosong = query.status === undefined || String(query.status).trim() === "";
-  const status = kosong ? undefined : String(query.status).trim();
-  if (status !== undefined && status !== "selesai" && status !== "belum_selesai") {
-    throw AppError.badRequest("Status hasil harus selesai atau belum_selesai.");
+  const tahap = kosong(query.tahap) ? undefined : String(query.tahap).trim();
+  if (tahap !== undefined && tahap !== "level_1" && tahap !== "level_1_dan_2") {
+    throw AppError.badRequest("Tahap harus level_1 atau level_1_dan_2.");
   }
 
-  return { page, limit, search, status };
+  const kelas_id = kosong(query.kelas_id) ? undefined : validasiIdKelas(query.kelas_id);
+
+  const sort = kosong(query.sort) ? "asc" : String(query.sort).trim();
+  if (sort !== "asc" && sort !== "desc") throw AppError.badRequest("Urutan harus asc atau desc.");
+
+  return { page, limit, search, tahap, kelas_id, sort };
 }

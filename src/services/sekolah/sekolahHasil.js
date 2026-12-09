@@ -6,6 +6,7 @@
 import AppError from "../../utils/appError.js";
 
 const statusHasil = (selesai) => (selesai ? "selesai" : "belum_selesai");
+const LEVEL_2 = { tes_skrining: { level: 2 } };
 
 /**
  * Nomor HP ke format https://wa.me/<nomor>: hanya angka, awalan 0 diganti 62.
@@ -21,38 +22,63 @@ export function nomorWa(nomor) {
  * @param {object} db
  * @param {number} sekolahId
  * @param {number} sesiId
- * @param {{ page: number, limit: number, search?: string, status?: "selesai" | "belum_selesai" }} params
+ * Daftar hasil satu sesi. Hanya hasil yang sudah selesai seluruh tahapnya; yang masih mengisi hanya terhitung
+ * di `sesi.jumlah_belum_selesai`.
+ * @param {{ page: number, limit: number, search?: string, tahap?: "level_1" | "level_1_dan_2",
+ *   kelas_id?: number, sort?: "asc" | "desc" }} params
  */
-export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 10, search, status }) {
+export async function getDaftarHasil(db, sekolahId, sesiId, { page = 1, limit = 10, search, tahap, kelas_id, sort = "asc" }) {
   const sesi = await db.sesi_skrining.findFirst({
     where: { id: sesiId, sekolah_id: sekolahId },
-    select: { id: true, nama: true, kode: true, status: true }
+    select: { id: true, nama: true, kode: true, status: true, tanggal_pelaksanaan: true }
   });
   if (!sesi) throw AppError.notFound("Sesi skrining tidak ditemukan.");
 
-  const where = { sesi_skrining_id: sesiId };
-  if (status) where.selesai = status === "selesai";
-  if (search) where.siswa = { nama: { contains: search } };
+  const selesai = { sesi_skrining_id: sesiId, selesai: true };
+  const where = { ...selesai };
+  if (search || kelas_id !== undefined) {
+    where.siswa = {};
+    if (search) where.siswa.nama = { contains: search };
+    if (kelas_id !== undefined) where.siswa.kelas_id = kelas_id;
+  }
+  if (tahap === "level_1_dan_2") where.hasil_tes = { some: LEVEL_2 };
+  if (tahap === "level_1") where.hasil_tes = { none: LEVEL_2 };
 
-  const [jumlah_peserta, total, items] = await Promise.all([
+  // Ringkasan sengaja tanpa filter daftar.
+  const [jumlah_peserta, jumlah_selesai, jumlah_level_2, total, items] = await Promise.all([
     db.hasil_skrining.count({ where: { sesi_skrining_id: sesiId } }),
+    db.hasil_skrining.count({ where: selesai }),
+    db.hasil_skrining.count({ where: { ...selesai, hasil_tes: { some: LEVEL_2 } } }),
     db.hasil_skrining.count({ where }),
     db.hasil_skrining.findMany({
       where,
-      select: { id: true, selesai: true, siswa: { select: { nama: true, kelas: { select: { nama: true } } } } },
-      orderBy: [{ created_at: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        siswa: { select: { nama: true, kelas_id: true, kelas: { select: { nama: true } } } },
+        _count: { select: { hasil_tes: { where: LEVEL_2 } } }
+      },
+      orderBy: [{ siswa: { nama: sort } }, { id: "asc" }],
       skip: (page - 1) * limit,
       take: limit
     })
   ]);
 
   return {
-    sesi: { ...sesi, jumlah_peserta },
+    sesi: {
+      ...sesi,
+      tanggal_pelaksanaan: tanggal(sesi.tanggal_pelaksanaan),
+      jumlah_peserta,
+      jumlah_selesai,
+      jumlah_belum_selesai: jumlah_peserta - jumlah_selesai
+    },
+    ringkasan: { level_1: jumlah_selesai, level_2: jumlah_level_2 },
     items: items.map((h) => ({
       id: h.id,
       // Kelas saat ini, bukan kelas saat skrining; skema belum menyimpannya (Q21).
-      siswa: { nama: h.siswa.nama, kelas: h.siswa.kelas.nama },
-      status: statusHasil(h.selesai)
+      siswa: { nama: h.siswa.nama, kelas: h.siswa.kelas.nama, kelas_id: h.siswa.kelas_id },
+      tahap: h._count.hasil_tes > 0 ? "level_1_dan_2" : "level_1",
+      // Tetap dikirim untuk frontend lama; daftar hanya berisi hasil selesai.
+      status: "selesai"
     })),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) || 1 }
   };
@@ -121,6 +147,12 @@ export async function getDetailHasil(db, sekolahId, hasilId) {
     }
   });
   if (!h) throw AppError.notFound("Hasil skrining tidak ditemukan.");
+  // Sekolah hanya membaca hasil lengkap; dicek setelah filter sekolah agar keberadaan milik sekolah lain tidak bocor.
+  if (!h.selesai) {
+    throw AppError.notFound(
+      "Hasil skrining belum tersedia. Hasil dapat dilihat setelah orang tua menyelesaikan seluruh pengisian."
+    );
+  }
 
   const jawaban = h.jawaban_siswa
     .map((j) => ({ tes: j.pertanyaan.tes_skrining, nomor_urut: j.pertanyaan.nomor_urut, teks: j.pertanyaan.teks, opsi: j.opsi_jawaban }))

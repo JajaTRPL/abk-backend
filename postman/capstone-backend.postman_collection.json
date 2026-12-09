@@ -380,7 +380,7 @@
                 "{{siswa_id}}"
               ]
             },
-            "description": "Layar 4. Menampilkan satu anak untuk dikonfirmasi orang tua.\n\n**Respons 200:** `nama`, `kelas`, dan `status_percobaan` (`belum_mulai`, `sedang_berjalan`, atau `selesai`).\n\n**Error:** `400` id bukan angka positif. `404` anak tidak terdaftar di sekolah penyelenggara sesi ini."
+            "description": "Layar 4. Menampilkan satu anak untuk dikonfirmasi orang tua.\n\n**Respons 200:** `nama`, `kelas`, `jenis_kelamin` (`L` / `P`), dan `status_percobaan` (`belum_mulai`, `sedang_berjalan`, atau `selesai`).\n\n**Error:** `400` id bukan angka positif. `404` anak tidak terdaftar di sekolah penyelenggara sesi ini."
           },
           "response": []
         },
@@ -682,6 +682,31 @@
           "response": []
         },
         {
+          "name": "GET Dashboard Sekolah",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_sekolah}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/sekolah/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sekolah",
+                "dashboard"
+              ]
+            },
+            "description": "Halaman **Dashboard** sekolah.\n\n**Respons 200 (`data`):** `total_sesi`, `sesi_aktif`, `siswa_diskrining` (siswa berbeda yang sudah **menyelesaikan** skrining di sesi mana pun milik sekolah), `sesi_terbaru[]` (5 sesi terbaru menurut tanggal, bentuk sama dengan item *GET Daftar Sesi*).\n\n`401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+          },
+          "response": []
+        },
+        {
           "name": "Kelas",
           "item": [
             {
@@ -873,6 +898,108 @@
                 "description": "**Error:** `404` kelas tidak ditemukan, `409` kelas masih memiliki siswa. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": []
+            },
+            {
+              "name": "Contoh Filter",
+              "description": "Satu request per filter, search, atau sort pada Kelas. Nilai query memakai data seed.",
+              "item": [
+                {
+                  "name": "GET Daftar Kelas - search",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/kelas?search=Citra",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "kelas"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "Citra",
+                          "description": "nama kelas, nama siswa, atau NISN"
+                        }
+                      ]
+                    },
+                    "description": "Mencari kelas lewat **nama kelas**, **nama siswa**, atau **NISN** di kelas itu. Contoh `Citra` mengembalikan kelas 4A karena ada siswa Citra Maharani. Hasil tetap daftar kelas; `ringkasan` tidak ikut tersaring.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Kelas - tahun ajaran",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/kelas?tahun_ajaran=2026/2027",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "kelas"
+                      ],
+                      "query": [
+                        {
+                          "key": "tahun_ajaran",
+                          "value": "2026/2027",
+                          "description": "YYYY/YYYY"
+                        }
+                      ]
+                    },
+                    "description": "Hanya kelas pada tahun ajaran itu. Format `YYYY/YYYY` dengan tahun berurutan; salah → 400.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Kelas - tingkat",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/kelas?tingkat=4",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "kelas"
+                      ],
+                      "query": [
+                        {
+                          "key": "tingkat",
+                          "value": "4",
+                          "description": "1-6"
+                        }
+                      ]
+                    },
+                    "description": "Hanya kelas pada tingkat itu (1–6); di luar itu → 400. Bisa digabung dengan `tahun_ajaran` dan `search`.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                }
+              ]
             }
           ]
         },
@@ -1074,6 +1201,145 @@
                 "description": "**Error:** `404` siswa tidak ditemukan, `409` siswa sudah memiliki riwayat skrining. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": []
+            },
+            {
+              "name": "Contoh Filter",
+              "description": "Satu request per filter, search, atau sort pada Siswa. Nilai query memakai data seed.",
+              "item": [
+                {
+                  "name": "GET Daftar Siswa - search nama",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/siswa?search=Citra",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "siswa"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "Citra",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Mencari siswa lewat nama (sebagian kata cukup).\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Siswa - search NISN",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/siswa?search=0000000005",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "siswa"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "0000000005",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Parameter `search` yang sama juga mencocokkan NISN (sebagian digit cukup).\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Siswa - per kelas",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/siswa?kelas_id={{kelas_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "siswa"
+                      ],
+                      "query": [
+                        {
+                          "key": "kelas_id",
+                          "value": "{{kelas_id}}",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Siswa satu kelas (halaman Detail Kelas). Jalankan *GET Daftar Kelas* dulu agar `kelas_id` terisi. Kelas sekolah lain atau id salah → 400/hasil kosong. Bisa digabung dengan `search`.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Siswa - paginasi",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/siswa?page=2&limit=5",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "siswa"
+                      ],
+                      "query": [
+                        {
+                          "key": "page",
+                          "value": "2",
+                          "description": ""
+                        },
+                        {
+                          "key": "limit",
+                          "value": "5",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Halaman ke-2, 5 siswa per halaman. `limit` maksimal 100; nilai salah kembali ke default (1 / 10). Lihat `pagination` di respons.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                }
+              ]
             }
           ]
         },
@@ -1142,24 +1408,46 @@
                     {
                       "key": "page",
                       "value": "1",
-                      "description": "",
-                      "disabled": false
+                      "description": ""
                     },
                     {
                       "key": "limit",
                       "value": "10",
-                      "description": "maks 100",
-                      "disabled": false
+                      "description": "maks 100"
                     },
                     {
                       "key": "status",
                       "value": "",
                       "description": "aktif | selesai",
                       "disabled": true
+                    },
+                    {
+                      "key": "search",
+                      "value": "HSLDMO",
+                      "description": "kode sesi, nama sesi, atau nama tes",
+                      "disabled": true
+                    },
+                    {
+                      "key": "tanggal_dari",
+                      "value": "2026-11-01",
+                      "description": "YYYY-MM-DD, inklusif",
+                      "disabled": true
+                    },
+                    {
+                      "key": "tanggal_sampai",
+                      "value": "2026-11-30",
+                      "description": "YYYY-MM-DD, inklusif",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "desc",
+                      "description": "desc (bawaan) | asc, menurut tanggal",
+                      "disabled": true
                     }
                   ]
                 },
-                "description": "**Query:** `page` / `limit` (default 1 / 10), `status` (`aktif` / `selesai`; nilai lain → 400).\n\n**Respons 200:** `data[]` berisi `id`, `nama`, `kode`, `status`, `tanggal_pelaksanaan` (`YYYY-MM-DD`), `tes { id, nama }`; plus `pagination`.\n\nScript menyimpan sesi pertama ke `sesi_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "Dipakai halaman **Sesi Skrining** dan **Hasil Skrining** (kolom sama).\n\n**Query (opsional, bisa digabung):** `page` / `limit` (default 1 / 10), `status` (`aktif` / `selesai`), `search` (kode sesi, nama sesi, atau nama tes), `tanggal_dari` / `tanggal_sampai` (`YYYY-MM-DD`, inklusif, menyaring `tanggal_pelaksanaan`; boleh salah satu), `sort` (`desc` bawaan, terbaru dulu, atau `asc`).\n\n**Respons 200:** `data[]` berisi `id`, `nama`, `kode`, `status`, `tanggal_pelaksanaan` (`YYYY-MM-DD`), `tes { id, nama }`, `jumlah_peserta`, `jumlah_selesai`; plus `pagination`.\n\n**Error:** `400` status/tanggal/sort salah, atau `tanggal_dari` setelah `tanggal_sampai`.\n\nScript menyimpan sesi pertama ke `sesi_id`. Aktifkan `search=HSLDMO` agar `sesi_id` menunjuk sesi hasil contoh dari seed. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": [],
               "event": [
@@ -1335,6 +1623,234 @@
                 "description": "**Error:** `404`, `409` sesi sudah memiliki peserta. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": []
+            },
+            {
+              "name": "Contoh Filter",
+              "description": "Satu request per filter, search, atau sort pada Sesi Skrining. Nilai query memakai data seed.",
+              "item": [
+                {
+                  "name": "GET Daftar Sesi - status",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?status=aktif",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "status",
+                          "value": "aktif",
+                          "description": "aktif | selesai"
+                        }
+                      ]
+                    },
+                    "description": "Hanya sesi berstatus `aktif` (atau `selesai`). Nilai lain → 400.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Sesi - search",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?search=HSLDMO",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "HSLDMO",
+                          "description": "kode sesi, nama sesi, atau nama tes"
+                        }
+                      ]
+                    },
+                    "description": "Mencari lewat **kode sesi**, **nama sesi**, atau **nama tes** (sebagian cukup). Contoh lain: `Skrining Awal` (nama tes).\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Sesi - rentang tanggal",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?tanggal_dari=2026-11-01&tanggal_sampai=2026-11-30",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "tanggal_dari",
+                          "value": "2026-11-01",
+                          "description": ""
+                        },
+                        {
+                          "key": "tanggal_sampai",
+                          "value": "2026-11-30",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Sesi dengan `tanggal_pelaksanaan` dari 1 sampai 30 November 2026, **kedua tanggal ikut**. Format `YYYY-MM-DD`; tanggal tidak nyata (`2026-02-30`) → 400; `tanggal_dari` setelah `tanggal_sampai` → 400. Nilai hanya dikirim di query, tidak disimpan.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Sesi - mulai tanggal",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?tanggal_dari=2026-11-15",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "tanggal_dari",
+                          "value": "2026-11-15",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Hanya satu sisi rentang: semua sesi pada atau setelah 15 November 2026. `tanggal_sampai` saja juga boleh.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Sesi - urut terlama",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?sort=asc",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "sort",
+                          "value": "asc",
+                          "description": "asc | desc"
+                        }
+                      ]
+                    },
+                    "description": "Urut `tanggal_pelaksanaan` naik (terlama dulu). Bawaan `desc`. Nilai lain → 400.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Sesi - gabungan",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi?status=aktif&search=Skrining&tanggal_dari=2026-11-01&sort=asc&page=1&limit=5",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi"
+                      ],
+                      "query": [
+                        {
+                          "key": "status",
+                          "value": "aktif",
+                          "description": ""
+                        },
+                        {
+                          "key": "search",
+                          "value": "Skrining",
+                          "description": ""
+                        },
+                        {
+                          "key": "tanggal_dari",
+                          "value": "2026-11-01",
+                          "description": ""
+                        },
+                        {
+                          "key": "sort",
+                          "value": "asc",
+                          "description": ""
+                        },
+                        {
+                          "key": "page",
+                          "value": "1",
+                          "description": ""
+                        },
+                        {
+                          "key": "limit",
+                          "value": "5",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Semua filter bisa digabung; semua syarat harus terpenuhi (AND). `pagination.total` menghitung hasil setelah filter.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                }
+              ]
             }
           ]
         },
@@ -1367,14 +1883,12 @@
                     {
                       "key": "page",
                       "value": "1",
-                      "description": "",
-                      "disabled": false
+                      "description": ""
                     },
                     {
                       "key": "limit",
                       "value": "10",
-                      "description": "maks 100",
-                      "disabled": false
+                      "description": "maks 100"
                     },
                     {
                       "key": "search",
@@ -1383,14 +1897,26 @@
                       "disabled": true
                     },
                     {
-                      "key": "status",
-                      "value": "",
-                      "description": "selesai | belum_selesai",
+                      "key": "tahap",
+                      "value": "level_1_dan_2",
+                      "description": "level_1 | level_1_dan_2",
+                      "disabled": true
+                    },
+                    {
+                      "key": "kelas_id",
+                      "value": "{{kelas_id}}",
+                      "description": "kelas siswa saat ini",
+                      "disabled": true
+                    },
+                    {
+                      "key": "sort",
+                      "value": "asc",
+                      "description": "nama siswa: asc (bawaan) | desc",
                       "disabled": true
                     }
                   ]
                 },
-                "description": "Daftar peserta satu sesi.\n\n**Query:** `page` / `limit`, `search` (nama siswa), `status` (`selesai` / `belum_selesai`; nilai lain → 400).\n\n**Respons 200:** `data.sesi` (dengan `jumlah_peserta`), `data.items[]` berisi `id` (id hasil), `siswa { nama, kelas }`, `status`; plus `pagination`.\n\nScript menyimpan hasil pertama ke `hasil_id`. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "Halaman **Hasil Sesi Skrining**. **Hanya anak yang sudah menyelesaikan seluruh tahap** (Level 1, plus Level 2 bila ditugaskan). Anak yang masih mengisi hanya terhitung di `sesi.jumlah_belum_selesai`.\n\n**Query (opsional, bisa digabung):** `page` / `limit`, `search` (nama siswa), `tahap` (`level_1` / `level_1_dan_2`), `kelas_id`, `sort` nama siswa (`asc` bawaan / `desc`). Query `status` lama diabaikan.\n\n**Respons 200 (`data`):**\n\n- `sesi { id, nama, kode, status, tanggal_pelaksanaan, jumlah_peserta, jumlah_selesai, jumlah_belum_selesai }`. *Total Peserta* = `jumlah_peserta` (semua yang sudah mulai).\n- `ringkasan { level_1, level_2 }`: kartu *Level 1* (jumlah yang selesai) dan *Level 2* (berapa di antaranya ikut Level 2). Tidak ikut tersaring filter.\n- `items[]`: `id` (id hasil), `siswa { nama, kelas, kelas_id }`, `tahap`, `status` (selalu `selesai`). Plus `pagination`.\n\n**Error:** `400` tahap/kelas_id/sort salah, `404` sesi tidak ada atau milik sekolah lain.\n\nScript menyimpan hasil pertama ke `hasil_id`. Data contoh: jalankan *GET Daftar Sesi* dengan `search=HSLDMO` dulu. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": [],
               "event": [
@@ -1429,9 +1955,185 @@
                     "{{hasil_id}}"
                   ]
                 },
-                "description": "Halaman *Hasil Skrining Detail* satu siswa.\n\n**Respons 200 (`data`):**\n\n- `siswa { nama, nisn, kelas }`, `responden { nama, hubungan, nomor_hp, nomor_wa }`, `status`, `waktu_mulai`, `waktu_selesai`, `kesimpulan`.\n- `sesi { id, nama, kode, tanggal_pelaksanaan }`: tanggal `YYYY-MM-DD`, frontend yang memformat.\n- `perlu_tindak_lanjut`: `true` bila ada domain Level 1 terindikasi, `false` bila tidak ada, `null` selama Level 1 belum dikirim.\n- `hasil_kategori[]` (Level 1, per domain): `kategori { id, nama, urutan }`, `skor_tertinggi`, `skor_tertinggi_teks` (teks opsi yang dipilih pada jawaban berskor tertinggi), `ambang_batas`, `terindikasi`, `deskripsi`, `rekomendasi`.\n- `hasil_tes[]` (Level 2, per instrumen): `tes { id, nama }`, `selesai`, `metode_skoring`, `total_skor`, `skor_prorata`, `rata_rata`, `t_score`, `kategori_hasil`, `deskripsi_hasil`, `rekomendasi_hasil`.\n- `jawaban[]`: `tes`, `nomor_urut`, `teks`, `opsi { label, teks, skor }`, urut level lalu nomor.\n\n**Isi `hasil_tes` per `metode_skoring`** (field lain `null`):\n\n| Metode | Instrumen | Field terisi |\n|---|---|---|\n| `total` | Gangguan Tidur, Mania | `total_skor` |\n| `rata_rata` | Inatensi, Iritabilitas | `total_skor`, `rata_rata` (2 desimal; kategori dari pembulatan terdekat) |\n| `prorata` | Gejala Somatik | `total_skor`, `skor_prorata` (= round(total × 15 / 13)) |\n| `t_score` | Depresi, Kemarahan, Kecemasan | `total_skor`, `skor_prorata` (= total), `t_score` |\n| `per_item` | Penggunaan Zat | `total_skor`; `kategori_hasil` selalu `null`, baca per soal dari `jawaban[]` |\n\nPemetaan ke desain: *Total Skor Mentah* = `total_skor`, *Prorata* = `skor_prorata`, *T-Score* = `t_score`, *Kategori Hasil* = `kategori_hasil`. Gangguan Tidur tidak punya kategori (belum tervalidasi untuk anak), jadi `kategori_hasil` `null`.\n\n**Error:** `404` hasil tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+                "description": "Halaman *Hasil Skrining Detail* satu siswa.\n\n**Respons 200 (`data`):**\n\n- `siswa { nama, nisn, kelas }`, `responden { nama, hubungan, nomor_hp, nomor_wa }`, `status`, `waktu_mulai`, `waktu_selesai`, `kesimpulan`.\n- `sesi { id, nama, kode, tanggal_pelaksanaan }`: tanggal `YYYY-MM-DD`, frontend yang memformat.\n- `perlu_tindak_lanjut`: `true` bila ada domain Level 1 terindikasi, `false` bila tidak ada, selalu terisi karena hanya hasil selesai yang bisa dibuka.\n- `hasil_kategori[]` (Level 1, per domain): `kategori { id, nama, urutan }`, `skor_tertinggi`, `skor_tertinggi_teks` (teks opsi yang dipilih pada jawaban berskor tertinggi), `ambang_batas`, `terindikasi`, `deskripsi`, `rekomendasi`.\n- `hasil_tes[]` (Level 2, per instrumen): `tes { id, nama }`, `selesai`, `metode_skoring`, `total_skor`, `skor_prorata`, `rata_rata`, `t_score`, `kategori_hasil`, `deskripsi_hasil`, `rekomendasi_hasil`.\n- `jawaban[]`: `tes`, `nomor_urut`, `teks`, `opsi { label, teks, skor }`, urut level lalu nomor.\n\n**Isi `hasil_tes` per `metode_skoring`** (field lain `null`):\n\n| Metode | Instrumen | Field terisi |\n|---|---|---|\n| `total` | Gangguan Tidur, Mania | `total_skor` |\n| `rata_rata` | Inatensi, Iritabilitas | `total_skor`, `rata_rata` (2 desimal; kategori dari pembulatan terdekat) |\n| `prorata` | Gejala Somatik | `total_skor`, `skor_prorata` (= round(total × 15 / 13)) |\n| `t_score` | Depresi, Kemarahan, Kecemasan | `total_skor`, `skor_prorata` (= total), `t_score` |\n| `per_item` | Penggunaan Zat | `total_skor`; `kategori_hasil` selalu `null`, baca per soal dari `jawaban[]` |\n\nPemetaan ke desain: *Total Skor Mentah* = `total_skor`, *Prorata* = `skor_prorata`, *T-Score* = `t_score`, *Kategori Hasil* = `kategori_hasil`. Gangguan Tidur tidak punya kategori (belum tervalidasi untuk anak), jadi `kategori_hasil` `null`.\n\n**Error:** `404` hasil tidak ada atau milik sekolah lain (`Hasil skrining tidak ditemukan.`), atau belum selesai (`Hasil skrining belum tersedia. ...`). `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
               },
               "response": []
+            },
+            {
+              "name": "Contoh Filter",
+              "description": "Satu request per filter, search, atau sort pada Hasil Skrining. Nilai query memakai data seed.",
+              "item": [
+                {
+                  "name": "GET Daftar Hasil Sesi - tahap Level 1 saja",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?tahap=level_1",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi",
+                        "{{sesi_id}}",
+                        "hasil"
+                      ],
+                      "query": [
+                        {
+                          "key": "tahap",
+                          "value": "level_1",
+                          "description": "level_1 | level_1_dan_2"
+                        }
+                      ]
+                    },
+                    "description": "Anak yang selesai **tanpa** Level 2 (tidak ada domain terindikasi, atau domainnya tidak punya Level 2). Sesi contoh `HSLDMO`: Andi Pratama, Bunga Lestari.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Hasil Sesi - tahap Level 1 dan 2",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?tahap=level_1_dan_2",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi",
+                        "{{sesi_id}}",
+                        "hasil"
+                      ],
+                      "query": [
+                        {
+                          "key": "tahap",
+                          "value": "level_1_dan_2",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Anak yang juga mengerjakan Level 2. Sesi contoh: 5 anak. Nilai `tahap` lain → 400.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Hasil Sesi - kelas",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?kelas_id={{kelas_id}}",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi",
+                        "{{sesi_id}}",
+                        "hasil"
+                      ],
+                      "query": [
+                        {
+                          "key": "kelas_id",
+                          "value": "{{kelas_id}}",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Dropdown *Semua Kelas*. Memakai kelas siswa **saat ini**. Jalankan *GET Daftar Kelas* dulu agar `kelas_id` terisi.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Hasil Sesi - search nama",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?search=Citra",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi",
+                        "{{sesi_id}}",
+                        "hasil"
+                      ],
+                      "query": [
+                        {
+                          "key": "search",
+                          "value": "Citra",
+                          "description": ""
+                        }
+                      ]
+                    },
+                    "description": "Mencari nama siswa (sebagian cukup).\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "GET Daftar Hasil Sesi - urut nama Z-A",
+                  "request": {
+                    "method": "GET",
+                    "header": [
+                      {
+                        "key": "Authorization",
+                        "value": "Bearer {{token_sekolah}}"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil?sort=desc",
+                      "host": [
+                        "{{base_url}}"
+                      ],
+                      "path": [
+                        "api",
+                        "sekolah",
+                        "sesi",
+                        "{{sesi_id}}",
+                        "hasil"
+                      ],
+                      "query": [
+                        {
+                          "key": "sort",
+                          "value": "desc",
+                          "description": "asc | desc"
+                        }
+                      ]
+                    },
+                    "description": "Urut nama siswa turun. Bawaan `asc` (A-Z). Nilai lain → 400.\n\nRequest contoh: tanpa script, jadi variabel seperti `sesi_id` dan `kelas_id` tidak tertimpa."
+                  },
+                  "response": []
+                }
+              ]
             }
           ]
         }

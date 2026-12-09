@@ -51,20 +51,36 @@ test("rute hasil sekolah menolak Super Admin dengan 403", async () => {
 test("GET /api/sekolah/sesi/:id/hasil mengembalikan sesi, baris, dan pagination", async () => {
   const pulihkan = mock({
     ...sekolahAktif,
-    sesi_skrining: { findFirst: async () => ({ id: 7, nama: "Skrining", kode: "ABC234", status: "aktif" }) },
+    sesi_skrining: {
+      findFirst: async () => ({
+        id: 7,
+        nama: "Skrining",
+        kode: "ABC234",
+        status: "aktif",
+        tanggal_pelaksanaan: new Date("2026-09-24T00:00:00Z")
+      })
+    },
     hasil_skrining: {
       count: async () => 1,
-      findMany: async () => [{ id: 5, selesai: true, siswa: { nama: "Budi", kelas: { nama: "4A" } } }]
+      findMany: async () => [
+        { id: 5, selesai: true, siswa: { nama: "Budi", kelas_id: 1, kelas: { nama: "4A" } }, _count: { hasil_tes: 1 } }
+      ]
     }
   });
   try {
     await denganServer(async (base) => {
-      const res = await req(base, "/sekolah/sesi/7/hasil?status=selesai");
+      const res = await req(base, "/sekolah/sesi/7/hasil?tahap=level_1_dan_2&kelas_id=1&sort=desc");
       const body = await res.json();
       assert.equal(res.status, 200);
       assert.equal(body.data.sesi.kode, "ABC234");
-      assert.deepEqual(body.data.items, [{ id: 5, siswa: { nama: "Budi", kelas: "4A" }, status: "selesai" }]);
+      assert.deepEqual(body.data.ringkasan, { level_1: 1, level_2: 1 });
+      assert.deepEqual(body.data.items, [
+        { id: 5, siswa: { nama: "Budi", kelas: "4A", kelas_id: 1 }, tahap: "level_1_dan_2", status: "selesai" }
+      ]);
       assert.deepEqual(body.pagination, { page: 1, limit: 10, total: 1, totalPages: 1 });
+
+      const salah = await req(base, "/sekolah/sesi/7/hasil?tahap=level_2");
+      assert.equal(salah.status, 400);
     });
   } finally {
     pulihkan();
@@ -84,8 +100,8 @@ test("GET /api/sekolah/hasil/:id mengembalikan detail, dan 404 untuk hasil sekol
               hubungan_responden: "Orang Tua",
               nomor_hp_responden: "08123",
               waktu_mulai: new Date(),
-              waktu_selesai: null,
-              selesai: false,
+              waktu_selesai: new Date(),
+              selesai: true,
               kesimpulan: null,
               siswa: { nama: "Budi", nisn: "0000000001", kelas: { nama: "4A" } },
               sesi_skrining: { id: 7, nama: "Skrining" },

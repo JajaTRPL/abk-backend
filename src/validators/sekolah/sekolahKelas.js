@@ -38,7 +38,8 @@ function parseTahunAjaran(nilai) {
   return cocok[0];
 }
 
-const kosong = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
+/** Field tidak dikirim, null, atau string kosong. Dipakai juga validator sesi dan hasil. */
+export const kosong = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
 
 const WIB_MS = 7 * 60 * 60 * 1000;
 

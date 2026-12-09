@@ -1,6 +1,6 @@
 # Pengujian API
 
-Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 72 request).
+Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 91 request).
 Environment: `capstone-backend.postman_environment.json` (disarankan, berisi semua variabel koleksi dengan nilai awal).
 
 ## Impor
@@ -40,7 +40,7 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 | Sistem | health check |
 | Autentikasi | login, profil saya, logout |
 | Skrining Publik | 10 langkah, dari validasi kode sesi sampai pengiriman bagian lanjutan |
-| Sekolah | login sekolah, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining (20 request) |
+| Sekolah | login sekolah, dashboard, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining, serta sub-folder *Contoh Filter* (39 request) |
 | Super Admin | dashboard, kelola sekolah, akhiri sesi, tes skrining, pertanyaan, pemetaan domain, penilaian, interpretasi (38 request) |
 
 ## Folder Sekolah
@@ -51,13 +51,30 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
    - *POST Tambah Kelas* cukup mengirim `nama` ("5B"), seperti tombol "Tambahkan Kelas" di form siswa. `tingkat` dan `tahun_ajaran` diisi otomatis.
    - *POST Tambah Siswa*: `tanggal_lahir` boleh dihapus dari body.
 3. *POST Buat Sesi* juga mengisi `kode_sesi`, jadi folder *Skrining Publik* langsung memakai sesi baru itu.
-4. Setelah orang tua menyelesaikan alur publik, jalankan *GET Daftar Hasil Sesi* lalu *GET Detail Hasil Siswa*.
+4. Setelah orang tua **menyelesaikan seluruh tahap** alur publik, jalankan *GET Daftar Hasil Sesi* lalu *GET Detail Hasil Siswa*. Hasil yang belum selesai tidak muncul di daftar, dan detailnya dibalas `404` "belum tersedia".
+
+*GET Dashboard Sekolah* berisi angka halaman Dashboard dan 5 sesi terbaru.
 
 *GET Detail Hasil Siswa* menampilkan hasil Level 2 per instrumen. Field yang terisi bergantung pada `metode_skoring`; tabelnya ada di deskripsi request.
 
+### Contoh Filter
+
+Folder Kelas, Siswa, Sesi Skrining, dan Hasil Skrining masing-masing punya sub-folder **Contoh Filter**: satu request per filter, search, atau sort, dengan query yang sudah aktif dan bernilai data seed. Deskripsi tiap request menjelaskan apa yang disaring, format nilainya, dan error bila nilainya salah. Request contoh tidak punya script, jadi `sesi_id`, `kelas_id`, dan variabel lain tidak tertimpa.
+
+| Folder | Contoh |
+|---|---|
+| Kelas | `search` (nama kelas, nama siswa, NISN), `tahun_ajaran`, `tingkat` |
+| Siswa | `search` nama, `search` NISN, `kelas_id`, `page`/`limit` |
+| Sesi Skrining | `status`, `search` (kode, nama sesi, nama tes), rentang `tanggal_dari`/`tanggal_sampai`, satu sisi tanggal, `sort=asc`, gabungan |
+| Hasil Skrining | `tahap=level_1`, `tahap=level_1_dan_2`, `kelas_id`, `search` nama siswa, `sort=desc` |
+
+Request utama (*GET Daftar ...*) juga memuat query yang sama dalam keadaan nonaktif; centang untuk mencobanya.
+
 ## Data contoh dari seed
 
-`npm run db:seed` juga membuat sesi **`HSLDMO`** ("Skrining Contoh Hasil (Seed)") berisi 9 siswa kelas 4A yang hasilnya sudah terisi. Jawaban dikirim lewat layanan skrining yang sama dengan alur orang tua, jadi angkanya dihitung oleh aplikasi. Setelah *Login Sekolah*, jalankan *GET Daftar Sesi* (sesi terbaru tersimpan ke `sesi_id`), *GET Daftar Hasil Sesi*, lalu *GET Detail Hasil Siswa*. Untuk siswa lain, ganti `hasil_id` dengan `id` dari daftar.
+`npm run db:seed` juga membuat sesi **`HSLDMO`** ("Skrining Contoh Hasil (Seed)") berisi 9 siswa kelas 4A yang hasilnya sudah terisi. Jawaban dikirim lewat layanan skrining yang sama dengan alur orang tua, jadi angkanya dihitung oleh aplikasi. Setelah *Login Sekolah*, jalankan *GET Daftar Sesi* dengan query `search=HSLDMO` dicentang (sesi itu tersimpan ke `sesi_id`), lalu *GET Daftar Hasil Sesi* dan *GET Detail Hasil Siswa*. Untuk siswa lain, ganti `hasil_id` dengan `id` dari daftar.
+
+Daftar hasil hanya memuat 7 anak yang sudah selesai (`ringkasan: { level_1: 7, level_2: 5 }`). Hendra dan Intan masih mengisi, jadi hanya terhitung di `sesi.jumlah_belum_selesai` (2).
 
 | Siswa | Status | Yang bisa dicek |
 |---|---|---|
@@ -68,8 +85,8 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 | Eka Wulandari | selesai | Inatensi rata-rata 1.63 (Sedang); Iritabilitas 0.67 (Ringan - Sedang), soal 7 tidak dihitung |
 | Fajar Nugroho | selesai | Kemarahan T 72.7 (Parah), Mania total 7 (Kemungkinan tinggi), Kecemasan T 57.1 (Ringan) |
 | Gita Permata | selesai | Penggunaan Zat per item, ada jawaban "Tidak tahu" tanpa skor |
-| Hendra Kurniawan | belum_selesai | Level 1 terkirim, Level 2 Depresi belum dikerjakan |
-| Intan Safitri | belum_selesai | Level 1 baru 10 dari 25 soal, `perlu_tindak_lanjut: null` |
+| Hendra Kurniawan | belum_selesai | Level 1 terkirim, Level 2 Depresi belum dikerjakan. Tidak muncul di daftar hasil |
+| Intan Safitri | belum_selesai | Level 1 baru 10 dari 25 soal. Tidak muncul di daftar hasil |
 
 Sesi `ABC123` tetap kosong, sehingga alur *Skrining Publik* bisa dicoba dari awal dengan "Siswa Demo Satu" atau "Siswa Demo Dua". Siswa di sesi `HSLDMO` yang sudah punya hasil hanya melanjutkan percobaan yang ada.
 
