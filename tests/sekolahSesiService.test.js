@@ -126,6 +126,62 @@ test("getDaftarSesi memfilter sekolah dan status, menghitung peserta", async () 
   assert.deepEqual(hasil.pagination, { page: 1, limit: 10, total: 1, totalPages: 1 });
 });
 
+test("getDaftarSesi menyaring search dan rentang tanggal, lalu mengurutkan menurut tanggal", async () => {
+  let argsCount, argsFind;
+  const db = {
+    sesi_skrining: {
+      count: async (a) => {
+        argsCount = a;
+        return 0;
+      },
+      findMany: async (a) => {
+        argsFind = a;
+        return [];
+      }
+    },
+    hasil_skrining: { groupBy: async () => [] }
+  };
+
+  const dari = new Date(Date.UTC(2026, 8, 1));
+  const sampai = new Date(Date.UTC(2026, 8, 30));
+  await sesiService.getDaftarSesi(db, SEKOLAH_ID, {
+    page: 1,
+    limit: 10,
+    search: "ABC",
+    tanggal_dari: dari,
+    tanggal_sampai: sampai,
+    sort: "asc"
+  });
+
+  const whereDiharapkan = {
+    sekolah_id: SEKOLAH_ID,
+    OR: [{ kode: { contains: "ABC" } }, { nama: { contains: "ABC" } }, { tes_skrining: { nama: { contains: "ABC" } } }],
+    tanggal_pelaksanaan: { gte: dari, lte: sampai }
+  };
+  assert.deepEqual(argsCount.where, whereDiharapkan);
+  assert.deepEqual(argsFind.where, whereDiharapkan);
+  assert.deepEqual(argsFind.orderBy, [{ tanggal_pelaksanaan: "asc" }, { id: "asc" }]);
+});
+
+test("getDaftarSesi tanpa sort mengurutkan tanggal terbaru dulu; satu sisi tanggal hanya memasang batas itu", async () => {
+  let argsFind;
+  const db = {
+    sesi_skrining: {
+      count: async () => 0,
+      findMany: async (a) => {
+        argsFind = a;
+        return [];
+      }
+    },
+    hasil_skrining: { groupBy: async () => [] }
+  };
+  const sampai = new Date(Date.UTC(2026, 8, 30));
+  await sesiService.getDaftarSesi(db, SEKOLAH_ID, { page: 1, limit: 10, tanggal_sampai: sampai });
+
+  assert.deepEqual(argsFind.where, { sekolah_id: SEKOLAH_ID, tanggal_pelaksanaan: { lte: sampai } });
+  assert.deepEqual(argsFind.orderBy, [{ tanggal_pelaksanaan: "desc" }, { id: "desc" }]);
+});
+
 test("getDetailSesi: 404 untuk sekolah lain, menghitung belum selesai", async () => {
   const db = {
     sesi_skrining: {

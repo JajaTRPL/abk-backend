@@ -92,7 +92,8 @@ try {
   if (kode === 0) {
     // Tanpa argumen: test unit + test DB. scripts/test-e2e-live.js tidak ikut karena butuh server jalan.
     const pola = berkasTest.length > 0 ? berkasTest : ["tests/**/*.test.js", "tests/db/*.dbtest.js"];
-    kode = jalankan("Test", ["tsx", "--test", ...pola]);
+    // Berurutan: test DB berbagi satu database, bila paralel transaksi saling menunggu lalu timeout.
+    kode = jalankan("Test", ["tsx", "--test", "--test-concurrency=1", ...pola]);
   }
 } catch (err) {
   console.error(`Gagal menyiapkan database uji: ${err.message}`);

@@ -1,34 +1,23 @@
 /**
- * Layanan Dashboard untuk akun Sekolah: ringkasan angka dan sesi terbaru.
+ * Layanan Dashboard untuk akun Sekolah.
+ * Angka dihitung saat diminta; semuanya dibatasi sekolah_id dari token.
  */
 
 import { getDaftarSesi } from "./sekolahSesi.js";
 
-const JUMLAH_SESI_TERBARU = 5;
-
 /**
  * @param {object} db Prisma client / transaction
  * @param {number} sekolahId
+ * @returns {Promise<{ total_sesi: number, sesi_aktif: number, siswa_diskrining: number, sesi_terbaru: Array<object> }>}
  */
 export async function getDashboard(db, sekolahId) {
-  const [totalSesi, sesiAktif, totalSiswa, diskrining, terbaru] = await Promise.all([
+  const [total_sesi, sesi_aktif, siswa_diskrining, terbaru] = await Promise.all([
     db.sesi_skrining.count({ where: { sekolah_id: sekolahId } }),
     db.sesi_skrining.count({ where: { sekolah_id: sekolahId, status: "aktif" } }),
-    db.siswa.count({ where: { sekolah_id: sekolahId } }),
-    // Siswa unik yang pernah menyelesaikan skrining di sesi milik sekolah ini.
-    db.hasil_skrining.findMany({
-      where: { selesai: true, sesi_skrining: { sekolah_id: sekolahId } },
-      select: { siswa_id: true },
-      distinct: ["siswa_id"]
-    }),
-    getDaftarSesi(db, sekolahId, { page: 1, limit: JUMLAH_SESI_TERBARU })
+    // Siswa berbeda yang sudah menyelesaikan skrining di sesi mana pun milik sekolah ini.
+    db.siswa.count({ where: { hasil_skrining: { some: { selesai: true, sesi_skrining: { sekolah_id: sekolahId } } } } }),
+    getDaftarSesi(db, sekolahId, { page: 1, limit: 5, sort: "desc" })
   ]);
 
-  return {
-    total_sesi: totalSesi,
-    sesi_aktif: sesiAktif,
-    total_siswa: totalSiswa,
-    siswa_diskrining: diskrining.length,
-    sesi_terbaru: terbaru.items
-  };
+  return { total_sesi, sesi_aktif, siswa_diskrining, sesi_terbaru: terbaru.items };
 }

@@ -54,6 +54,17 @@ function buatSiswa(tx, sekolah_id, kelas_id, data = {}) {
   });
 }
 
+test("siswa tanpa tanggal_lahir tersimpan dan terbaca null", async () => {
+  await dalamTransaksiBatal(async (tx) => {
+    const a = await buatSekolah(tx, 1);
+    const k = await buatKelas(tx, a.id);
+    const dibuat = await buatSiswa(tx, a.id, k.id, { tanggal_lahir: null });
+
+    const s = await tx.siswa.findUnique({ where: { id: dibuat.id } });
+    assert.equal(s.tanggal_lahir, null);
+  });
+});
+
 test("siswa tersimpan lengkap dengan nol di depan NISN", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const a = await buatSekolah(tx, 1);

@@ -4,11 +4,18 @@
  */
 
 import { Router } from "express";
-import { getDaftarKelas, tambahKelas, updateKelas, hapusKelas } from "../../controllers/sekolah/sekolahKelas.js";
+import {
+  getDaftarKelas,
+  getRingkasanKelas,
+  tambahKelas,
+  updateKelas,
+  hapusKelas
+} from "../../controllers/sekolah/sekolahKelas.js";
 
 const router = Router();
 
 router.get("/", getDaftarKelas);
+router.get("/ringkasan", getRingkasanKelas);
 router.post("/", tambahKelas);
 router.patch("/:id", updateKelas);
 router.delete("/:id", hapusKelas);

@@ -57,17 +57,35 @@ export async function getDaftarTes(db) {
 /**
  * @param {object} db
  * @param {number} sekolahId
- * @param {{ page: number, limit: number, status?: "aktif" | "selesai" }} params
+ * @param {{ page: number, limit: number, status?: "aktif" | "selesai", search?: string,
+ *   tanggal_dari?: Date, tanggal_sampai?: Date, sort?: "asc" | "desc" }} params
  */
-export async function getDaftarSesi(db, sekolahId, { page = 1, limit = 10, status }) {
+export async function getDaftarSesi(
+  db,
+  sekolahId,
+  { page = 1, limit = 10, status, search, tanggal_dari, tanggal_sampai, sort = "desc" }
+) {
   const where = { sekolah_id: sekolahId };
   if (status) where.status = status;
+  if (search) {
+    where.OR = [
+      { kode: { contains: search } },
+      { nama: { contains: search } },
+      { tes_skrining: { nama: { contains: search } } }
+    ];
+  }
+  if (tanggal_dari || tanggal_sampai) {
+    // Kedua batas inklusif; kolom @db.Date tidak punya jam, jadi lte tanggal_sampai mencakup hari itu.
+    where.tanggal_pelaksanaan = {};
+    if (tanggal_dari) where.tanggal_pelaksanaan.gte = tanggal_dari;
+    if (tanggal_sampai) where.tanggal_pelaksanaan.lte = tanggal_sampai;
+  }
 
   const total = await db.sesi_skrining.count({ where });
   const items = await db.sesi_skrining.findMany({
     where,
     include: { ...INCLUDE_TES, _count: { select: { hasil_skrining: true } } },
-    orderBy: [{ created_at: "desc" }, { id: "desc" }],
+    orderBy: [{ tanggal_pelaksanaan: sort }, { id: sort }],
     skip: (page - 1) * limit,
     take: limit
   });

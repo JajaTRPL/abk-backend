@@ -38,6 +38,56 @@ test("getDaftarKelas memfilter per sekolah, mengurutkan tingkat lalu nama, dan m
   assert.equal(hasil[0].sekolah_id, undefined);
 });
 
+test("getDaftarKelas dengan search mencari nama kelas, nama siswa, dan NISN milik sekolah yang sama", async () => {
+  let where;
+  const db = {
+    kelas: {
+      findMany: async (a) => {
+        where = a.where;
+        return [];
+      }
+    }
+  };
+
+  await kelasService.getDaftarKelas(db, SEKOLAH_ID, { search: "And" });
+
+  assert.deepEqual(where, {
+    sekolah_id: SEKOLAH_ID,
+    OR: [
+      { nama: { contains: "And" } },
+      {
+        siswa: {
+          some: { sekolah_id: SEKOLAH_ID, OR: [{ nama: { contains: "And" } }, { nisn: { contains: "And" } }] }
+        }
+      }
+    ]
+  });
+});
+
+test("getRingkasan menghitung seluruh sekolah dan hanya kelas yang punya siswa", async () => {
+  let argsSiswa, argsKelas;
+  const db = {
+    siswa: {
+      count: async (a) => {
+        argsSiswa = a;
+        return 68;
+      }
+    },
+    kelas: {
+      count: async (a) => {
+        argsKelas = a;
+        return 4;
+      }
+    }
+  };
+
+  const hasil = await kelasService.getRingkasan(db, SEKOLAH_ID);
+
+  assert.deepEqual(argsSiswa, { where: { sekolah_id: SEKOLAH_ID } });
+  assert.deepEqual(argsKelas, { where: { sekolah_id: SEKOLAH_ID, siswa: { some: {} } } });
+  assert.deepEqual(hasil, { total_siswa: 68, total_kelas: 4 });
+});
+
 test("tambahKelas menyimpan kelas dengan sekolah_id dari token", async () => {
   let dibuat;
   const db = {

@@ -38,7 +38,41 @@ function parseTahunAjaran(nilai) {
   return cocok[0];
 }
 
-const kosong = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
+/** Field tidak dikirim, null, atau string kosong. Dipakai juga validator sesi dan hasil. */
+export const kosong = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
+
+const WIB_MS = 7 * 60 * 60 * 1000;
+
+/**
+ * Tingkat dari bilangan pertama pada nama kelas ("6B" → 6, "Kelas 5A" → 5). Dipakai juga oleh impor.
+ * @param {string} nama
+ * @returns {number}
+ */
+export function tingkatDariNama(nama) {
+  const angka = /\d+/.exec(nama);
+  if (!angka) {
+    throw AppError.badRequest(
+      `Nama kelas "${nama}" tidak diawali angka tingkat. Awali dengan angka 1–6, contoh: 5A atau 6B.`
+    );
+  }
+  const tingkat = Number(angka[0]);
+  if (tingkat < 1 || tingkat > 6) {
+    throw AppError.badRequest(`Tingkat ${tingkat} pada kelas "${nama}" di luar jenjang SD. Gunakan angka 1–6.`);
+  }
+  return tingkat;
+}
+
+/**
+ * Tahun ajaran yang sedang berjalan menurut tanggal WIB; berganti setiap 1 Juli.
+ * @param {Date} sekarang
+ * @returns {string} contoh "2026/2027"
+ */
+export function tahunAjaranBerjalan(sekarang) {
+  const wib = new Date(sekarang.getTime() + WIB_MS);
+  const tahun = wib.getUTCFullYear();
+  const awal = wib.getUTCMonth() >= 6 ? tahun : tahun - 1;
+  return `${awal}/${awal + 1}`;
+}
 
 /**
  * Validasi parameter URL :id kelas.
@@ -54,25 +88,30 @@ export function validasiIdKelas(nilai) {
 
 /**
  * Validasi query daftar kelas. Filter kosong diabaikan, filter salah ditolak.
- * @returns {{ tahun_ajaran?: string, tingkat?: number }}
+ * @returns {{ tahun_ajaran?: string, tingkat?: number, search?: string }}
  */
 export function validasiQueryDaftarKelas(query = {}) {
   return {
     tahun_ajaran: kosong(query.tahun_ajaran) ? undefined : parseTahunAjaran(query.tahun_ajaran),
-    tingkat: kosong(query.tingkat) ? undefined : parseTingkat(query.tingkat)
+    tingkat: kosong(query.tingkat) ? undefined : parseTingkat(query.tingkat),
+    search: typeof query.search === "string" && query.search.trim() !== "" ? query.search.trim() : undefined
   };
 }
 
 /**
- * Validasi body tambah kelas. Semua field wajib.
+ * Validasi body tambah kelas. Hanya nama yang wajib (form "Tambah Kelas Baru" hanya mengirim nama):
+ * tingkat kosong diambil dari nama, tahun ajaran kosong memakai tahun ajaran berjalan.
+ * @param {object} body
+ * @param {Date} [sekarang] Disuntikkan oleh test.
  * @returns {{ nama: string, tingkat: number, tahun_ajaran: string }}
  */
-export function validasiTambahKelas(body) {
+export function validasiTambahKelas(body, sekarang = new Date()) {
   const data = body ?? {};
+  const nama = parseNama(data.nama);
   return {
-    nama: parseNama(data.nama),
-    tingkat: parseTingkat(data.tingkat),
-    tahun_ajaran: parseTahunAjaran(data.tahun_ajaran)
+    nama,
+    tingkat: kosong(data.tingkat) ? tingkatDariNama(nama) : parseTingkat(data.tingkat),
+    tahun_ajaran: kosong(data.tahun_ajaran) ? tahunAjaranBerjalan(sekarang) : parseTahunAjaran(data.tahun_ajaran)
   };
 }
 

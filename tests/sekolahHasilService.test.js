@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as hasilService from "../src/services/sekolah/sekolahHasil.js";
+import { teksLevel1 } from "../src/services/sekolah/teksHasil.js";
 
 const SEKOLAH_ID = 10;
 const ditolak = (status, pola) => (err) => err.statusCode === status && pola.test(err.message);
@@ -28,36 +29,103 @@ test("getDaftarHasil menolak sesi sekolah lain dengan 404", async () => {
   assert.deepEqual(where, { id: 7, sekolah_id: SEKOLAH_ID });
 });
 
-test("getDaftarHasil memfilter status dan nama lalu memetakan baris", async () => {
-  const counts = [];
-  let findArgs;
+const LEVEL_2 = { tes_skrining: { level: 2 } };
+const SESI_BARIS = {
+  id: 7,
+  nama: "Skrining",
+  kode: "ABC234",
+  status: "aktif",
+  tanggal_pelaksanaan: new Date("2026-09-24T00:00:00Z")
+};
+
+/** db tiruan getDaftarHasil; count dijawab berdasarkan bentuk where agar urutan panggilan tidak penting. */
+function dbDaftar(baris, { jumlah } = {}) {
+  const panggilan = { counts: [], find: null };
   const db = {
-    sesi_skrining: { findFirst: async () => ({ id: 7, nama: "Skrining", kode: "ABC234", status: "aktif" }) },
+    sesi_skrining: { findFirst: async () => SESI_BARIS },
     hasil_skrining: {
-      count: async (a) => {
-        counts.push(a.where);
-        return counts.length === 1 ? 3 : 1;
+      count: async ({ where }) => {
+        panggilan.counts.push(where);
+        if (Object.keys(where).length === 1) return jumlah?.peserta ?? 9;
+        if (where.selesai === true && Object.keys(where).length === 2) return jumlah?.selesai ?? 7;
+        if (where.hasil_tes && Object.keys(where).length === 3) return jumlah?.level2 ?? 5;
+        return jumlah?.terfilter ?? baris.length;
       },
       findMany: async (a) => {
-        findArgs = a;
-        return [{ id: 5, selesai: false, siswa: { nama: "Budi", kelas: { nama: "4A" } } }];
+        panggilan.find = a;
+        return baris;
       }
     }
   };
+  return { db, panggilan };
+}
+
+test("getDaftarHasil hanya mengambil hasil selesai, lalu memetakan tahap dan kelas", async () => {
+  const { db, panggilan } = dbDaftar([
+    { id: 5, selesai: true, siswa: { nama: "Andi", kelas_id: 1, kelas: { nama: "4A" } }, _count: { hasil_tes: 0 } },
+    { id: 6, selesai: true, siswa: { nama: "Citra", kelas_id: 2, kelas: { nama: "4B" } }, _count: { hasil_tes: 1 } }
+  ]);
+
+  const hasil = await hasilService.getDaftarHasil(db, SEKOLAH_ID, 7, { page: 1, limit: 10 });
+
+  assert.deepEqual(panggilan.find.where, { sesi_skrining_id: 7, selesai: true });
+  assert.deepEqual(panggilan.find.orderBy, [{ siswa: { nama: "asc" } }, { id: "asc" }]);
+  assert.deepEqual(panggilan.find.select._count, { select: { hasil_tes: { where: LEVEL_2 } } });
+  assert.deepEqual(hasil.items, [
+    { id: 5, siswa: { nama: "Andi", kelas: "4A", kelas_id: 1 }, tahap: "level_1", status: "selesai" },
+    { id: 6, siswa: { nama: "Citra", kelas: "4B", kelas_id: 2 }, tahap: "level_1_dan_2", status: "selesai" }
+  ]);
+  assert.deepEqual(hasil.sesi, {
+    id: 7,
+    nama: "Skrining",
+    kode: "ABC234",
+    status: "aktif",
+    tanggal_pelaksanaan: "2026-09-24",
+    jumlah_peserta: 9,
+    jumlah_selesai: 7,
+    jumlah_belum_selesai: 2
+  });
+  assert.deepEqual(hasil.ringkasan, { level_1: 7, level_2: 5 });
+});
+
+test("getDaftarHasil memfilter tahap, kelas, dan nama; ringkasan tidak ikut tersaring", async () => {
+  const { db, panggilan } = dbDaftar([], { jumlah: { terfilter: 3 } });
 
   const hasil = await hasilService.getDaftarHasil(db, SEKOLAH_ID, 7, {
     page: 2,
     limit: 1,
-    search: "Bud",
-    status: "belum_selesai"
+    search: "Cit",
+    tahap: "level_1_dan_2",
+    kelas_id: 2,
+    sort: "desc"
   });
 
-  assert.deepEqual(counts[0], { sesi_skrining_id: 7 });
-  assert.deepEqual(findArgs.where, { sesi_skrining_id: 7, selesai: false, siswa: { nama: { contains: "Bud" } } });
-  assert.equal(findArgs.skip, 1);
-  assert.deepEqual(hasil.sesi, { id: 7, nama: "Skrining", kode: "ABC234", status: "aktif", jumlah_peserta: 3 });
-  assert.deepEqual(hasil.items, [{ id: 5, siswa: { nama: "Budi", kelas: "4A" }, status: "belum_selesai" }]);
-  assert.deepEqual(hasil.pagination, { page: 2, limit: 1, total: 1, totalPages: 1 });
+  const whereDiharapkan = {
+    sesi_skrining_id: 7,
+    selesai: true,
+    siswa: { nama: { contains: "Cit" }, kelas_id: 2 },
+    hasil_tes: { some: LEVEL_2 }
+  };
+  assert.deepEqual(panggilan.find.where, whereDiharapkan);
+  assert.equal(panggilan.find.skip, 1);
+  assert.deepEqual(panggilan.find.orderBy, [{ siswa: { nama: "desc" } }, { id: "asc" }]);
+  // Ringkasan dihitung tanpa filter daftar; total memakai filter. Urutan panggilan tidak penting.
+  for (const w of [
+    { sesi_skrining_id: 7 },
+    { sesi_skrining_id: 7, selesai: true },
+    { sesi_skrining_id: 7, selesai: true, hasil_tes: { some: LEVEL_2 } },
+    whereDiharapkan
+  ]) {
+    assert.ok(panggilan.counts.some((c) => JSON.stringify(c) === JSON.stringify(w)), JSON.stringify(w));
+  }
+  assert.deepEqual(hasil.ringkasan, { level_1: 7, level_2: 5 });
+  assert.deepEqual(hasil.pagination, { page: 2, limit: 1, total: 3, totalPages: 3 });
+});
+
+test("getDaftarHasil tahap level_1 berarti tanpa instrumen Level 2", async () => {
+  const { db, panggilan } = dbDaftar([]);
+  await hasilService.getDaftarHasil(db, SEKOLAH_ID, 7, { page: 1, limit: 10, tahap: "level_1" });
+  assert.deepEqual(panggilan.find.where, { sesi_skrining_id: 7, selesai: true, hasil_tes: { none: LEVEL_2 } });
 });
 
 test("teksSkorTertinggi memilih teks jawaban berskor tertinggi per domain", () => {
@@ -86,7 +154,7 @@ test("perluTindakLanjut null sebelum Level 1 dikirim, selain itu ada domain teri
   assert.equal(hasilService.perluTindakLanjut([{ terindikasi: false }]), false);
 });
 
-test("getDetailHasil: Level 1 terkirim tetapi Level 2 berjalan tetap perlu_tindak_lanjut true", async () => {
+test("getDetailHasil menolak hasil yang belum selesai dengan 404 'belum tersedia'", async () => {
   const db = {
     hasil_skrining: {
       findFirst: async () =>
@@ -98,9 +166,13 @@ test("getDetailHasil: Level 1 terkirim tetapi Level 2 berjalan tetap perlu_tinda
         })
     }
   };
-  const d = await hasilService.getDetailHasil(db, SEKOLAH_ID, 5);
-  assert.equal(d.status, "belum_selesai");
-  assert.equal(d.perlu_tindak_lanjut, true);
+  await assert.rejects(
+    hasilService.getDetailHasil(db, SEKOLAH_ID, 5),
+    {
+      statusCode: 404,
+      message: "Hasil skrining belum tersedia. Hasil dapat dilihat setelah orang tua menyelesaikan seluruh pengisian."
+    }
+  );
 });
 
 const TES1 = { id: 24, nama: "Skrining Awal", level: 1 };
@@ -143,11 +215,38 @@ test("getDetailHasil menolak hasil sekolah lain dengan 404", async () => {
   assert.deepEqual(where, { id: 5, sesi_skrining: { sekolah_id: SEKOLAH_ID } });
 });
 
-test("getDetailHasil untuk hasil belum selesai: tanpa hasil_kategori, jawaban terurut level lalu nomor", async () => {
-  const db = { hasil_skrining: { findFirst: async () => barisHasil() } };
+test("getDetailHasil mengirim teks Level 1 sesuai perlu_tindak_lanjut", async () => {
+  const domain = (terindikasi) => ({
+    kategori_asesmen: { id: 3, nama: "Inatensi", urutan: 3 },
+    skor_tertinggi: terindikasi ? 2 : 0,
+    ambang_batas: 1,
+    terindikasi,
+    deskripsi: null,
+    rekomendasi: null
+  });
+  const detail = (terindikasi) =>
+    hasilService.getDetailHasil(
+      { hasil_skrining: { findFirst: async () => barisHasil({ selesai: true, hasil_kategori: [domain(terindikasi)] }) } },
+      SEKOLAH_ID,
+      5
+    );
+
+  const perlu = await detail(true);
+  assert.deepEqual(perlu.teks_level_1, teksLevel1(true));
+  assert.match(perlu.teks_level_1.arti, /mencapai ambang batas untuk memerlukan skrining lanjutan/);
+  assert.match(perlu.teks_level_1.rekomendasi, /berkonsultasi dengan psikolog/);
+
+  const tidak = await detail(false);
+  assert.deepEqual(tidak.teks_level_1, teksLevel1(false));
+  assert.equal(tidak.teks_level_1.rekomendasi, null);
+  assert.ok(tidak.teks_level_1.arti);
+});
+
+test("getDetailHasil memetakan identitas, responden, dan jawaban terurut level lalu nomor", async () => {
+  const db = { hasil_skrining: { findFirst: async () => barisHasil({ selesai: true }) } };
   const d = await hasilService.getDetailHasil(db, SEKOLAH_ID, 5);
 
-  assert.equal(d.status, "belum_selesai");
+  assert.equal(d.status, "selesai");
   assert.equal(d.perlu_tindak_lanjut, null);
   assert.deepEqual(d.sesi, { id: 7, nama: "Skrining", kode: "ABC234", tanggal_pelaksanaan: "2026-11-24" });
   assert.deepEqual(d.hasil_kategori, []);
@@ -238,36 +337,4 @@ test("getDetailHasil memetakan snapshot hasil_kategori dan hasil_tes Level 2", a
       kategori_hasil: "Sedang", deskripsi_hasil: "D2", rekomendasi_hasil: "R2"
     }
   ]);
-});
-
-// ---------------------------------------------------------------------------------------------
-// Tambahan di luar rancangan Fagan: kolom ekstra daftar/detail.
-
-test("getDaftarHasil: data tambahan di kunci tambahan, kolom bawaan tetap", async () => {
-  const db = {
-    sesi_skrining: { findFirst: async () => ({ id: 3, nama: "Sesi", kode: "ABC123", status: "aktif" }) },
-    hasil_skrining: {
-      count: async () => 1,
-      findMany: async () => [
-        {
-          id: 7,
-          selesai: false,
-          nama_responden: "Ibu Uji",
-          hubungan_responden: "orang_tua",
-          waktu_mulai: new Date("2026-11-24T03:00:00Z"),
-          waktu_selesai: null,
-          siswa: { id: 1, nama: "Siswa Satu", nisn: "0000000001", kelas: { id: 4, nama: "4A" } },
-          hasil_kategori: [{ terindikasi: true, kategori_asesmen: { nama: "Depresi", urutan: 4 } }],
-          hasil_tes: [{ tes_skrining: { level: 1 } }, { tes_skrining: { level: 2 } }]
-        }
-      ]
-    }
-  };
-  const { items, tambahan } = await hasilService.getDaftarHasil(db, SEKOLAH_ID, 3, { page: 1, limit: 10 });
-  assert.deepEqual(items, [{ id: 7, siswa: { nama: "Siswa Satu", kelas: "4A" }, status: "belum_selesai" }]);
-  const x = tambahan[7];
-  assert.equal(x.kelas_id, 4);
-  assert.equal(x.level1_selesai, true);
-  assert.equal(x.tahap, "level2");
-  assert.deepEqual(x.domain_terindikasi, ["Depresi"]);
 });

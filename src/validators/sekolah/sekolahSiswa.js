@@ -30,21 +30,37 @@ function parseNama(nilai) {
 }
 
 /**
- * Tanggal kalender tanpa jam, disimpan sebagai tengah malam UTC (kolom @db.Date).
+ * Tanggal kalender YYYY-MM-DD sebagai tengah malam UTC, sama dengan cara Prisma membaca kolom @db.Date.
+ * Dipakai juga filter tanggal sesi.
+ * @param {unknown} nilai
+ * @param {string} pesan pesan 400 bila format salah atau tanggal tidak nyata
+ * @returns {Date}
+ */
+export function parseTanggal(nilai, pesan) {
+  const cocok = typeof nilai === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(nilai.trim()) : null;
+  if (!cocok) throw AppError.badRequest(pesan);
+
+  const tanggal = new Date(Date.UTC(Number(cocok[1]), Number(cocok[2]) - 1, Number(cocok[3])));
+  // Menolak tanggal yang digeser Date, misalnya 2017-02-30 menjadi 2 Maret.
+  if (tanggal.toISOString().slice(0, 10) !== cocok[0]) throw AppError.badRequest(pesan);
+  return tanggal;
+}
+
+/**
  * "Masa depan" dihitung terhadap tanggal hari ini menurut WIB.
  * @returns {Date}
  */
 function parseTanggalLahir(nilai, sekarang) {
-  const cocok = typeof nilai === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(nilai.trim()) : null;
-  if (!cocok) throw AppError.badRequest(PESAN_TANGGAL);
-
-  const tanggal = new Date(Date.UTC(Number(cocok[1]), Number(cocok[2]) - 1, Number(cocok[3])));
-  // Menolak tanggal yang digeser Date, misalnya 2017-02-30 menjadi 2 Maret.
-  if (tanggal.toISOString().slice(0, 10) !== cocok[0]) throw AppError.badRequest(PESAN_TANGGAL);
-
+  const tanggal = parseTanggal(nilai, PESAN_TANGGAL);
   const hariIniWib = new Date(sekarang.getTime() + WIB_MS).toISOString().slice(0, 10);
-  if (cocok[0] > hariIniWib) throw AppError.badRequest("Tanggal lahir tidak boleh di masa depan.");
+  if (tanggal.toISOString().slice(0, 10) > hariIniWib) throw AppError.badRequest("Tanggal lahir tidak boleh di masa depan.");
   return tanggal;
+}
+
+/** Tanggal lahir opsional (A11 batal): kosong menjadi null. @returns {Date | null} */
+function parseTanggalLahirOpsional(nilai, sekarang) {
+  if (nilai === undefined || nilai === null || (typeof nilai === "string" && nilai.trim() === "")) return null;
+  return parseTanggalLahir(nilai, sekarang);
 }
 
 /** @returns {"L" | "P"} */
@@ -88,7 +104,7 @@ export function validasiQueryDaftarSiswa(query = {}) {
 }
 
 /**
- * Validasi body tambah siswa. Semua field wajib.
+ * Validasi body tambah siswa. Semua field wajib kecuali tanggal_lahir.
  * @param {object} body
  * @param {Date} [sekarang] Disuntikkan oleh test.
  */
@@ -97,7 +113,7 @@ export function validasiTambahSiswa(body, sekarang = new Date()) {
   return {
     nisn: parseNisn(data.nisn),
     nama: parseNama(data.nama),
-    tanggal_lahir: parseTanggalLahir(data.tanggal_lahir, sekarang),
+    tanggal_lahir: parseTanggalLahirOpsional(data.tanggal_lahir, sekarang),
     jenis_kelamin: parseJenisKelamin(data.jenis_kelamin),
     kelas_id: validasiIdKelas(data.kelas_id)
   };
@@ -113,7 +129,7 @@ export function validasiUpdateSiswa(body, sekarang = new Date()) {
   const hasil = {};
   if (data.nisn !== undefined) hasil.nisn = parseNisn(data.nisn);
   if (data.nama !== undefined) hasil.nama = parseNama(data.nama);
-  if (data.tanggal_lahir !== undefined) hasil.tanggal_lahir = parseTanggalLahir(data.tanggal_lahir, sekarang);
+  if (data.tanggal_lahir !== undefined) hasil.tanggal_lahir = parseTanggalLahirOpsional(data.tanggal_lahir, sekarang);
   if (data.jenis_kelamin !== undefined) hasil.jenis_kelamin = parseJenisKelamin(data.jenis_kelamin);
   if (data.kelas_id !== undefined) hasil.kelas_id = validasiIdKelas(data.kelas_id);
   return hasil;

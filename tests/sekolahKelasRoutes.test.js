@@ -49,7 +49,9 @@ test("GET /api/sekolah/kelas memuat kelas milik sekolah pada token", async () =>
   let where;
   const pulihkan = mock({
     ...sekolahAktif,
+    siswa: { count: async () => 2 },
     kelas: {
+      count: async () => 1,
       findMany: async (a) => {
         where = a.where;
         return [
@@ -81,6 +83,42 @@ test("GET /api/sekolah/kelas memuat kelas milik sekolah pada token", async () =>
   }
 });
 
+test("GET /api/sekolah/kelas membawa ringkasan seluruh sekolah, GET /kelas/ringkasan hanya ringkasan", async () => {
+  const pulihkan = mock({
+    ...sekolahAktif,
+    kelas: { findMany: async () => [], count: async () => 4 },
+    siswa: { count: async () => 68 }
+  });
+
+  try {
+    await denganServer(async (base) => {
+      const daftar = await req(base, "GET", "/kelas?search=5A");
+      assert.equal(daftar.status, 200);
+      const bodyDaftar = await daftar.json();
+      assert.deepEqual(bodyDaftar.data, []);
+      assert.deepEqual(bodyDaftar.ringkasan, { total_siswa: 68, total_kelas: 4 });
+
+      const ringkasan = await req(base, "GET", "/kelas/ringkasan");
+      assert.equal(ringkasan.status, 200);
+      const body = await ringkasan.json();
+      assert.equal(body.message, "Ringkasan kelas berhasil dimuat.");
+      assert.deepEqual(body.data, { total_siswa: 68, total_kelas: 4 });
+    });
+  } finally {
+    pulihkan();
+  }
+});
+
+test("GET /api/sekolah/kelas/ringkasan menolak token selain SEKOLAH (403)", async () => {
+  const tokenAdmin = jwt.sign({ id: 1, role: "SUPER_ADMIN", email: "admin@demo.test" }, config.jwt.secret, {
+    expiresIn: "1h"
+  });
+  await denganServer(async (base) => {
+    const res = await fetch(`${base}/api/sekolah/kelas/ringkasan`, { headers: { Authorization: `Bearer ${tokenAdmin}` } });
+    assert.equal(res.status, 403);
+  });
+});
+
 test("POST /api/sekolah/kelas: 400 untuk tahun ajaran salah, 201 untuk input valid", async () => {
   const pulihkan = mock({
     ...sekolahAktif,
@@ -100,6 +138,36 @@ test("POST /api/sekolah/kelas: 400 untuk tahun ajaran salah, 201 untuk input val
       const body = await res.json();
       assert.equal(body.message, "Kelas berhasil ditambahkan.");
       assert.equal(body.data.id, 3);
+    });
+  } finally {
+    pulihkan();
+  }
+});
+
+test("POST /api/sekolah/kelas cukup dengan nama: tingkat dari nama kelas", async () => {
+  let dibuat;
+  const pulihkan = mock({
+    ...sekolahAktif,
+    kelas: {
+      findFirst: async () => null,
+      create: async ({ data }) => {
+        dibuat = data;
+        return { id: 4, ...data, created_at: new Date(), updated_at: new Date() };
+      }
+    }
+  });
+
+  try {
+    await denganServer(async (base) => {
+      const res = await req(base, "POST", "/kelas", { nama: "6B" });
+      assert.equal(res.status, 201);
+      const body = await res.json();
+      assert.equal(body.data.tingkat, 6);
+      assert.match(dibuat.tahun_ajaran, /^\d{4}\/\d{4}$/);
+
+      const salah = await req(base, "POST", "/kelas", { nama: "Melati" });
+      assert.equal(salah.status, 400);
+      assert.match((await salah.json()).message, /tidak diawali angka tingkat/);
     });
   } finally {
     pulihkan();

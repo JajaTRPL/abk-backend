@@ -17,8 +17,21 @@ import {
 export async function getDaftarKelas(req, res, next) {
   try {
     const filter = validasiQueryDaftarKelas(req.query);
-    const data = await kelasService.getDaftarKelas(prisma, req.user.id, filter);
-    return ApiResponse.success(res, { message: "Data kelas berhasil dimuat.", data });
+    const [data, ringkasan] = await Promise.all([
+      kelasService.getDaftarKelas(prisma, req.user.id, filter),
+      kelasService.getRingkasan(prisma, req.user.id)
+    ]);
+    return ApiResponse.success(res, { message: "Data kelas berhasil dimuat.", data, meta: { ringkasan } });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/** GET /api/sekolah/kelas/ringkasan */
+export async function getRingkasanKelas(req, res, next) {
+  try {
+    const data = await kelasService.getRingkasan(prisma, req.user.id);
+    return ApiResponse.success(res, { message: "Ringkasan kelas berhasil dimuat.", data });
   } catch (err) {
     return next(err);
   }

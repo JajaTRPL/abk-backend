@@ -84,7 +84,7 @@ export async function konfirmasiSiswa(db, kode, siswa_id) {
 
   const siswa = await db.siswa.findFirst({
     where: { id: siswa_id, sekolah_id: sesi.sekolah.id },
-    select: { id: true, nama: true, kelas: { select: { nama: true } } }
+    select: { id: true, nama: true, jenis_kelamin: true, kelas: { select: { nama: true } } }
   });
 
   if (!siswa) throw AppError.notFound("Data anak tidak ditemukan pada sekolah penyelenggara sesi ini.");
@@ -98,6 +98,8 @@ export async function konfirmasiSiswa(db, kode, siswa_id) {
     id: siswa.id,
     nama: siswa.nama,
     kelas: siswa.kelas.nama,
+    // Ditampilkan di layar Konfirmasi Data Anak; NISN dan tanggal lahir tetap tidak dikirim.
+    jenis_kelamin: siswa.jenis_kelamin,
     status_percobaan: percobaan ? (percobaan.selesai ? "selesai" : "sedang_berjalan") : "belum_mulai"
   };
 }

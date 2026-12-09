@@ -2,7 +2,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/lib/prisma.js";
 import { buatDataSeed, jalankanSeed } from "../../prisma/seedData.js";
-import { dalamTransaksiBatal } from "./helpers.js";
+import { buatSiswaUji, dalamTransaksiBatal } from "./helpers.js";
 import * as layanan from "../../src/services/public/skriningOrangTua.js";
 import * as sesiSekolah from "../../src/services/sekolah/sekolahSesi.js";
 
@@ -19,8 +19,9 @@ async function siapkan(tx) {
   await jalankanSeed(tx, data);
 
   const sesi = await tx.sesi_skrining.findUnique({ where: { kode: data.sesi.kode } });
-  const siswa = await tx.siswa.findUnique({ where: { nisn: "0000000001" } });
-  const siswaLain = await tx.siswa.findUnique({ where: { nisn: "0000000002" } });
+  const contoh = await tx.siswa.findUnique({ where: { nisn: "0000000001" } });
+  const siswa = await buatSiswaUji(tx, contoh, "9999999701");
+  const siswaLain = await buatSiswaUji(tx, contoh, "9999999702");
   const level1 = await tx.tes_skrining.findFirst({
     where: { level: 1 },
     include: { pertanyaan: { include: { opsi_jawaban: true, kategori_asesmen: true } } }
@@ -103,15 +104,16 @@ test("cariSiswa hanya mengembalikan nama dan kelas", async () => {
   });
 });
 
-test("konfirmasiSiswa tidak membocorkan NISN maupun jenis kelamin", async () => {
+test("konfirmasiSiswa mengirim jenis kelamin (Figma Konfirmasi Data Anak) tetapi tidak NISN", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
     const hasil = await layanan.konfirmasiSiswa(tx, r.sesi.kode, r.siswa.id);
 
     assert.equal(hasil.nama, r.siswa.nama);
     assert.equal(hasil.kelas, "4A");
+    assert.equal(hasil.jenis_kelamin, r.siswa.jenis_kelamin);
     assert.equal("nisn" in hasil, false);
-    assert.equal("jenis_kelamin" in hasil, false);
+    assert.equal("tanggal_lahir" in hasil, false);
   });
 });
 
@@ -288,8 +290,13 @@ test("token tidak dikenal ditolak sebagai 404", async () => {
 test("token satu percobaan tidak bisa menyimpan jawaban percobaan lain", async () => {
   await dalamTransaksiBatal(async (tx) => {
     const r = await siapkan(tx);
-    const milikA = await mulai(tx, r, r.siswa);
-    const milikB = await mulai(tx, r, r.siswaLain);
+    // Siswa baru di dalam transaksi: siswa seed bisa sudah punya percobaan dari uji Postman di DB dev.
+    const siswaBaru = (nisn, nama) =>
+      tx.siswa.create({
+        data: { nisn, nama, jenis_kelamin: "L", sekolah_id: r.siswa.sekolah_id, kelas_id: r.siswa.kelas_id }
+      });
+    const milikA = await mulai(tx, r, await siswaBaru("9999999801", "Siswa Uji A"));
+    const milikB = await mulai(tx, r, await siswaBaru("9999999802", "Siswa Uji B"));
 
     await jawab(tx, r, milikA.token, 1, 2);
 

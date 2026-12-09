@@ -59,7 +59,7 @@ export async function getHasilSesiSekolah(req, res, next) {
     // Bentuk respons sama dengan GET /api/sekolah/sesi/:id/hasil (rancangan Fagan).
     return ApiResponse.success(res, {
       message: "Data hasil sesi skrining berhasil dimuat.",
-      data: { sesi: hasil.sesi, items: hasil.items, tambahan: hasil.tambahan },
+      data: { sesi: hasil.sesi, ringkasan: hasil.ringkasan, items: hasil.items },
       meta: { pagination: hasil.pagination }
     });
   } catch (err) {

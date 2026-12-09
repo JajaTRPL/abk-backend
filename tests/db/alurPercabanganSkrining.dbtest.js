@@ -12,7 +12,7 @@ import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { prisma } from "../../src/lib/prisma.js";
 import { buatDataSeed, jalankanSeed } from "../../prisma/seedData.js";
-import { dalamTransaksiBatal } from "./helpers.js";
+import { buatSiswaUji, dalamTransaksiBatal } from "./helpers.js";
 import * as layanan from "../../src/services/public/skriningOrangTua.js";
 
 after(() => prisma.$disconnect());
@@ -28,8 +28,9 @@ async function siapkan(tx) {
   await jalankanSeed(tx, data);
 
   const sesi = await tx.sesi_skrining.findUnique({ where: { kode: data.sesi.kode } });
-  const siswa = await tx.siswa.findUnique({ where: { nisn: "0000000001" } });
-  const siswaLain = await tx.siswa.findUnique({ where: { nisn: "0000000002" } });
+  const contoh = await tx.siswa.findUnique({ where: { nisn: "0000000001" } });
+  const siswa = await buatSiswaUji(tx, contoh, "9999999701");
+  const siswaLain = await buatSiswaUji(tx, contoh, "9999999702");
   const level1 = await tx.tes_skrining.findFirst({
     where: { level: 1 },
     include: { pertanyaan: { include: { opsi_jawaban: true, kategori_asesmen: true } } }

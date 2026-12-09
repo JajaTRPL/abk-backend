@@ -36,12 +36,23 @@ function tanganiDuplikat(err) {
 /**
  * @param {object} db Prisma client / transaction
  * @param {number} sekolahId
- * @param {{ tahun_ajaran?: string, tingkat?: number }} filter
+ * @param {{ tahun_ajaran?: string, tingkat?: number, search?: string }} filter
  */
-export async function getDaftarKelas(db, sekolahId, { tahun_ajaran, tingkat } = {}) {
+export async function getDaftarKelas(db, sekolahId, { tahun_ajaran, tingkat, search } = {}) {
   const where = { sekolah_id: sekolahId };
   if (tahun_ajaran !== undefined) where.tahun_ajaran = tahun_ajaran;
   if (tingkat !== undefined) where.tingkat = tingkat;
+  if (search) {
+    // Kotak cari Kelola Siswa: "nama siswa, NISN, atau kelas"; hasilnya tetap daftar kelas.
+    where.OR = [
+      { nama: { contains: search } },
+      {
+        siswa: {
+          some: { sekolah_id: sekolahId, OR: [{ nama: { contains: search } }, { nisn: { contains: search } }] }
+        }
+      }
+    ];
+  }
 
   const items = await db.kelas.findMany({
     where,
@@ -49,6 +60,21 @@ export async function getDaftarKelas(db, sekolahId, { tahun_ajaran, tingkat } = 
     orderBy: [{ tingkat: "asc" }, { nama: "asc" }]
   });
   return items.map(formatKelas);
+}
+
+/**
+ * Ringkasan Kelola Siswa untuk seluruh sekolah, tidak terpengaruh filter atau search.
+ * Total kelas hanya kelas yang punya siswa (Figma: "Kelas dengan siswa terdaftar").
+ * @param {object} db
+ * @param {number} sekolahId
+ * @returns {Promise<{ total_siswa: number, total_kelas: number }>}
+ */
+export async function getRingkasan(db, sekolahId) {
+  const [total_siswa, total_kelas] = await Promise.all([
+    db.siswa.count({ where: { sekolah_id: sekolahId } }),
+    db.kelas.count({ where: { sekolah_id: sekolahId, siswa: { some: {} } } })
+  ]);
+  return { total_siswa, total_kelas };
 }
 
 /**

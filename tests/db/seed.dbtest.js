@@ -101,6 +101,31 @@ test("seed contoh mengisi hasil skrining lewat layanan dan aman dijalankan dua k
   });
 });
 
+test("seed mengisi teks setiap kategori Level 2 tanpa menimpa teks yang sudah diubah", async () => {
+  const data = await buatDataSeed({ SEED_PASSWORD: "rahasia123" });
+
+  await dalamTransaksiBatal(async (tx) => {
+    await jalankanSeed(tx, data);
+
+    const rentang = await tx.rentang_penilaian.findMany({ where: { tes_skrining: { level: 2 } } });
+    assert.ok(rentang.length >= 25);
+    for (const r of rentang) {
+      assert.ok(r.deskripsi, `deskripsi kosong: ${r.kategori}`);
+      assert.ok(r.rekomendasi, `rekomendasi kosong: ${r.kategori}`);
+    }
+
+    // Teks milik Super Admin tidak ditimpa; rentang yang keduanya kosong diisi ulang.
+    await tx.rentang_penilaian.update({ where: { id: rentang[0].id }, data: { deskripsi: "Teks Super Admin" } });
+    await tx.rentang_penilaian.update({ where: { id: rentang[1].id }, data: { deskripsi: null, rekomendasi: null } });
+    await jalankanSeed(tx, data);
+
+    assert.equal((await tx.rentang_penilaian.findUnique({ where: { id: rentang[0].id } })).deskripsi, "Teks Super Admin");
+    const terisi = await tx.rentang_penilaian.findUnique({ where: { id: rentang[1].id } });
+    assert.equal(terisi.deskripsi, rentang[1].deskripsi);
+    assert.equal(terisi.rekomendasi, rentang[1].rekomendasi);
+  });
+});
+
 test("seed menyimpan skor opsi terpisah dari labelnya", async () => {
   const data = await buatDataSeed({ SEED_PASSWORD: "rahasia123" });
 

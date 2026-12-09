@@ -60,20 +60,17 @@ Semua endpoint berada di bawah prefix `/api`.
 | Health | `GET /health` | publik |
 | Autentikasi | `/auth` (`login`, `logout`, `me`) | publik; `me` butuh token |
 | Skrining orang tua/wali | `/public/skrining` | publik, percobaan dialamatkan lewat token UUID |
-| Kelola sekolah | `/super-admin/sekolah` (GET, GET `/:id`, POST, PUT/PATCH `/:id`, DELETE `/:id` hanya untuk sekolah tanpa sesi skrining) | Super Admin |
-| Data skrining sekolah (baca saja) | `/super-admin/sekolah/:id/sesi`, `/:id/sesi/:sesiId`, `/:id/sesi/:sesiId/hasil`, `/:id/hasil/:hasilId`, `/:id/kelas` | Super Admin |
+| Dashboard sekolah | `GET /sekolah/dashboard` | Sekolah |
+| Sesi skrining sekolah | `/sekolah/sesi` (`GET` dengan `status`, `search`, `tanggal_dari`/`tanggal_sampai`, `sort`), `/sekolah/tes` | Sekolah |
+| Hasil skrining sekolah | `GET /sekolah/sesi/:id/hasil` (hanya hasil selesai; `tahap`, `kelas_id`, `search`, `sort`, `ringkasan`), `GET /sekolah/hasil/:id` | Sekolah |
+| Kelas sekolah | `/sekolah/kelas` (`GET` dengan `search` dan `ringkasan`, `GET /ringkasan`, `POST` cukup `nama`, `PATCH`, `DELETE`) | Sekolah |
+| Siswa sekolah | `/sekolah/siswa` (`tanggal_lahir` opsional) | Sekolah |
+| Kelola sekolah | `/super-admin/sekolah` | Super Admin |
 | Tes skrining | `/super-admin/tes-skrining`, beserta `/:id/pertanyaan`, `/:id/pemetaan`, `/:id/penilaian`, `/:id/interpretasi` | Super Admin |
 | Dashboard | `/super-admin/dashboard` | Super Admin |
-| Kelas | `/sekolah/kelas` (GET, POST, PATCH `/:id`, DELETE `/:id`) | Sekolah aktif |
-| Siswa | `/sekolah/siswa` (GET, GET `/:id`, POST, PATCH `/:id`, DELETE `/:id`) | Sekolah aktif |
-| Sesi skrining | `/sekolah/sesi` (GET, GET `/:id`, POST, PATCH `/:id`, DELETE `/:id`, POST `/:id/tutup`) | Sekolah aktif |
-| Hasil & tinjauan | `GET /sekolah/sesi/:id/hasil`, `GET /sekolah/hasil/:id`, `PUT /sekolah/hasil/:id/tinjauan` | Sekolah aktif |
-| Dashboard sekolah | `GET /sekolah/dashboard` | Sekolah aktif |
+| Logout Super Admin | `POST /super-admin/logout` | Super Admin |
 
-Sesi skrining memakai jendela waktu `waktu_mulai`–`waktu_selesai` (ISO 8601 dengan zona waktu, misal
-`2026-12-01T07:00:00+07:00`). Statusnya dihitung, tidak disimpan: `menunggu` sebelum mulai, `aktif` di dalam
-jendela, `selesai` setelahnya. Menutup lebih awal lewat `POST /sekolah/sesi/:id/tutup`; sesi yang selesai tidak
-bisa dibuka lagi. Rincian aturan ada di `docs/superpowers/specs/2026-11-22-sekolah-api-design.md`.
+Setiap rute `/super-admin/...` juga tersedia dengan prefix alias `/admin/...`.
 
 Token login dikirim di body respons dan sebagai cookie HTTP-only `token`. Endpoint yang dilindungi menerima header `Authorization: Bearer <token>` atau cookie tersebut.
 
@@ -85,7 +82,6 @@ Token login dikirim di body respons dan sebagai cookie HTTP-only `token`. Endpoi
 | `npm start` | Menjalankan server tanpa auto-reload |
 | `npm test` | Menjalankan seluruh test (`node:test` melalui `tsx`); sebagian butuh MySQL menyala |
 | `npm run test:db` | Menjalankan test database; setiap test di-rollback |
-| `npm run test:db:bersih` | Membuat DB sementara `<DB_NAME>_uji`, lalu migrate, seed, dan test di sana, kemudian menghapusnya lagi. DB pengembangan tidak disentuh. Butuh `DB_ROOT_PASSWORD`; tambah `-- --simpan` agar DB uji tidak dihapus |
 | `npm run test:screening` | Menjalankan test alur percabangan skrining saja |
 | `npm run db:generate` | Membuat ulang Prisma Client |
 | `npm run db:migrate` | Membuat dan menjalankan migrasi Prisma |
