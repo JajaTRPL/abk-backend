@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  kunciKelas,
   tahunAjaranBerjalan,
   tingkatDariNama,
   validasiIdKelas,
@@ -39,6 +40,16 @@ test("validasiTambahKelas menolak nama, tingkat, dan tahun ajaran yang salah", (
   for (const tahun_ajaran of ["2026-2027", "2026/2028", "2027/2026", "26/27"]) {
     assert.throws(() => validasiTambahKelas({ ...dasar, tahun_ajaran }), TA);
   }
+});
+
+test("kunciKelas menyamakan penulisan kelas yang sangat mirip", () => {
+  for (const nama of ["5A", "5 A", "5a", "5-A", "5.A", "Kelas 5A", "kelas 5 a", " KELAS  5-a "]) {
+    assert.equal(kunciKelas(nama), "5A", nama);
+  }
+  assert.equal(kunciKelas("5 Melati"), "5MELATI");
+  assert.notEqual(kunciKelas("5A"), kunciKelas("5B"));
+  // "Kelas" hanya dibuang sebagai awalan kata, bukan bagian dari nama lain.
+  assert.equal(kunciKelas("Kelasku 5"), "KELASKU5");
 });
 
 test("tingkatDariNama mengambil angka pertama pada nama kelas", () => {

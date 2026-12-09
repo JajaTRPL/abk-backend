@@ -29,8 +29,8 @@ function parseTingkat(nilai) {
   return angka;
 }
 
-/** @returns {string} */
-function parseTahunAjaran(nilai) {
+/** Dipakai juga impor siswa. @returns {string} */
+export function parseTahunAjaran(nilai) {
   const cocok = typeof nilai === "string" ? /^(\d{4})\/(\d{4})$/.exec(nilai.trim()) : null;
   if (!cocok || Number(cocok[2]) !== Number(cocok[1]) + 1) {
     throw AppError.badRequest(PESAN_TAHUN_AJARAN);
@@ -42,6 +42,19 @@ function parseTahunAjaran(nilai) {
 export const kosong = (nilai) => nilai === undefined || nilai === null || String(nilai).trim() === "";
 
 const WIB_MS = 7 * 60 * 60 * 1000;
+
+/**
+ * Kunci pembanding nama kelas: "Kelas 5 a", "5-A", dan "5.A" semuanya "5A". Dipakai form kelas dan impor.
+ * @param {string} nama
+ * @returns {string}
+ */
+export function kunciKelas(nama) {
+  return nama
+    .trim()
+    .replace(/^kelas\s+/i, "")
+    .replace(/[\s.-]/g, "")
+    .toUpperCase();
+}
 
 /**
  * Tingkat dari bilangan pertama pada nama kelas ("6B" → 6, "Kelas 5A" → 5). Dipakai juga oleh impor.

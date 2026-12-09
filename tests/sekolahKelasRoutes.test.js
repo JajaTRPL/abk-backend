@@ -123,7 +123,7 @@ test("POST /api/sekolah/kelas: 400 untuk tahun ajaran salah, 201 untuk input val
   const pulihkan = mock({
     ...sekolahAktif,
     kelas: {
-      findFirst: async () => null,
+      findMany: async () => [],
       create: async ({ data }) => ({ id: 3, ...data, created_at: new Date(), updated_at: new Date() })
     }
   });
@@ -149,7 +149,7 @@ test("POST /api/sekolah/kelas cukup dengan nama: tingkat dari nama kelas", async
   const pulihkan = mock({
     ...sekolahAktif,
     kelas: {
-      findFirst: async () => null,
+      findMany: async () => [],
       create: async ({ data }) => {
         dibuat = data;
         return { id: 4, ...data, created_at: new Date(), updated_at: new Date() };

@@ -1,6 +1,6 @@
 # Pengujian API
 
-Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 91 request).
+Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 94 request).
 Environment: `capstone-backend.postman_environment.json` (disarankan, berisi semua variabel koleksi dengan nilai awal).
 
 ## Impor
@@ -40,7 +40,7 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 | Sistem | health check |
 | Autentikasi | login, profil saya, logout |
 | Skrining Publik | 10 langkah, dari validasi kode sesi sampai pengiriman bagian lanjutan |
-| Sekolah | login sekolah, dashboard, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining, serta sub-folder *Contoh Filter* (39 request) |
+| Sekolah | login sekolah, dashboard, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining, impor siswa dari Excel, serta sub-folder *Contoh Filter* (42 request) |
 | Super Admin | dashboard, kelola sekolah, akhiri sesi, tes skrining, pertanyaan, pemetaan domain, penilaian, interpretasi (38 request) |
 
 ## Folder Sekolah
@@ -56,6 +56,14 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 *GET Dashboard Sekolah* berisi angka halaman Dashboard dan 5 sesi terbaru.
 
 *GET Detail Hasil Siswa* menampilkan hasil Level 2 per instrumen. Field yang terisi bergantung pada `metode_skoring`; tabelnya ada di deskripsi request.
+
+### Impor siswa dari Excel
+
+Tiga request di folder Siswa mengikuti alur Figma: *GET Unduh Template Impor* (pakai **Send and Download**), *POST Pratinjau Impor Siswa* (tidak menyimpan), lalu *POST Impor Siswa* dengan file yang sama.
+
+Body kedua request POST memakai `form-data` dengan field `file`. File contoh ada di `postman/contoh-impor-siswa.xlsx`: 13 baris, 8 valid dan 5 bermasalah, termasuk kelas baru 5A dan 6B dan penulisan `4 A` / `Kelas 4a` yang digabung ke kelas seed 4A. Bila Postman tidak menemukan file itu, pilih ulang di tab **Body** (Postman menyimpan path file relatif terhadap folder kerjanya).
+
+*POST Impor Siswa* benar-benar menyimpan. Setelah sekali dijalankan, pratinjau berikutnya menandai baris yang sama sebagai "NISN sudah terdaftar".
 
 ### Contoh Filter
 

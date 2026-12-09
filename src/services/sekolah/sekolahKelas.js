@@ -4,6 +4,7 @@
  */
 
 import AppError from "../../utils/appError.js";
+import { kunciKelas } from "../../validators/sekolah/sekolahKelas.js";
 
 const PESAN_DUPLIKAT = "Kelas dengan nama tersebut sudah ada pada tahun ajaran ini.";
 const PESAN_ADA_SISWA = "Kelas masih memiliki siswa.";
@@ -25,6 +26,26 @@ async function cariKelas(db, sekolahId, id) {
   const kelas = await db.kelas.findFirst({ where: { id, sekolah_id: sekolahId } });
   if (!kelas) throw AppError.notFound("Kelas tidak ditemukan.");
   return kelas;
+}
+
+/**
+ * Menolak nama yang sama atau sangat mirip ("5A" vs "5 A") dengan kelas lain pada tahun ajaran yang sama.
+ * shortcut: dicek di kode, DB hanya unik pada nama persis; dua permintaan bersamaan masih bisa membuat kelas kembar,
+ * naikkan ke kolom nama_kunci + unique bila terjadi.
+ * @param {object} db
+ * @param {number} sekolahId
+ * @param {string} nama
+ * @param {string} tahun_ajaran
+ * @param {number} [kecualiId] kelas yang sedang diubah
+ */
+async function tolakKelasMirip(db, sekolahId, nama, tahun_ajaran, kecualiId) {
+  const where = { sekolah_id: sekolahId, tahun_ajaran };
+  if (kecualiId !== undefined) where.NOT = { id: kecualiId };
+  const kunci = kunciKelas(nama);
+  const bentrok = (await db.kelas.findMany({ where, select: { id: true, nama: true } })).find(
+    (k) => kunciKelas(k.nama) === kunci
+  );
+  if (bentrok) throw AppError.conflict(`Kelas ${bentrok.nama} sudah ada pada tahun ajaran ini.`);
 }
 
 /** Mengubah pelanggaran unique [sekolah_id, tahun_ajaran, nama] menjadi 409. */
@@ -83,10 +104,7 @@ export async function getRingkasan(db, sekolahId) {
  * @param {{ nama: string, tingkat: number, tahun_ajaran: string }} data
  */
 export async function tambahKelas(db, sekolahId, data) {
-  const ada = await db.kelas.findFirst({
-    where: { sekolah_id: sekolahId, nama: data.nama, tahun_ajaran: data.tahun_ajaran }
-  });
-  if (ada) throw AppError.conflict(PESAN_DUPLIKAT);
+  await tolakKelasMirip(db, sekolahId, data.nama, data.tahun_ajaran);
 
   try {
     const baru = await db.kelas.create({ data: { sekolah_id: sekolahId, ...data } });
@@ -108,10 +126,7 @@ export async function updateKelas(db, sekolahId, id, data) {
   const nama = data.nama ?? lama.nama;
   const tahun_ajaran = data.tahun_ajaran ?? lama.tahun_ajaran;
   if (nama !== lama.nama || tahun_ajaran !== lama.tahun_ajaran) {
-    const bentrok = await db.kelas.findFirst({
-      where: { sekolah_id: sekolahId, nama, tahun_ajaran, NOT: { id } }
-    });
-    if (bentrok) throw AppError.conflict(PESAN_DUPLIKAT);
+    await tolakKelasMirip(db, sekolahId, nama, tahun_ajaran, id);
   }
 
   try {

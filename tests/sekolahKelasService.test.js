@@ -92,7 +92,7 @@ test("tambahKelas menyimpan kelas dengan sekolah_id dari token", async () => {
   let dibuat;
   const db = {
     kelas: {
-      findFirst: async () => null,
+      findMany: async () => [],
       create: async ({ data }) => {
         dibuat = data;
         return { ...barisKelas(data), id: 7 };
@@ -109,24 +109,24 @@ test("tambahKelas menyimpan kelas dengan sekolah_id dari token", async () => {
 
 test("tambahKelas menolak duplikat nama pada tahun ajaran yang sama (409), termasuk P2002", async () => {
   const input = { nama: "4A", tingkat: 4, tahun_ajaran: "2026/2027" };
-  const pesan = /Kelas dengan nama tersebut sudah ada pada tahun ajaran ini/;
+  const pesan = /sudah ada pada tahun ajaran ini/;
 
   let filter;
   const dbAda = {
     kelas: {
-      findFirst: async ({ where }) => {
+      findMany: async ({ where }) => {
         filter = where;
-        return barisKelas();
+        return [barisKelas()];
       }
     }
   };
-  await assert.rejects(kelasService.tambahKelas(dbAda, SEKOLAH_ID, input), ditolak(409, pesan));
-  assert.deepEqual(filter, { sekolah_id: SEKOLAH_ID, nama: "4A", tahun_ajaran: "2026/2027" });
+  await assert.rejects(kelasService.tambahKelas(dbAda, SEKOLAH_ID, input), ditolak(409, /Kelas 4A sudah ada pada tahun ajaran ini/));
+  assert.deepEqual(filter, { sekolah_id: SEKOLAH_ID, tahun_ajaran: "2026/2027" });
 
   // Balapan: lolos cek awal, lalu unique index menolak
   const dbBalapan = {
     kelas: {
-      findFirst: async () => null,
+      findMany: async () => [],
       create: async () => {
         throw Object.assign(new Error("unique"), { code: "P2002" });
       }
@@ -155,10 +155,10 @@ test("updateKelas mengecek duplikat hanya bila nama atau tahun ajaran berubah", 
   let diubah;
   const db = {
     kelas: {
-      findFirst: async ({ where }) => {
-        if (where.id !== undefined) return barisKelas(); // cariKelas
+      findFirst: async () => barisKelas(), // cariKelas
+      findMany: async ({ where }) => {
         cekDuplikat.push(where);
-        return null;
+        return [];
       },
       update: async ({ where, data }) => {
         diubah = { where, data };
@@ -172,7 +172,7 @@ test("updateKelas mengecek duplikat hanya bila nama atau tahun ajaran berubah", 
   assert.deepEqual(diubah, { where: { id: 1 }, data: { tingkat: 5 } });
 
   const hasil = await kelasService.updateKelas(db, SEKOLAH_ID, 1, { nama: "4B" });
-  assert.deepEqual(cekDuplikat[0], { sekolah_id: SEKOLAH_ID, nama: "4B", tahun_ajaran: "2026/2027", NOT: { id: 1 } });
+  assert.deepEqual(cekDuplikat[0], { sekolah_id: SEKOLAH_ID, tahun_ajaran: "2026/2027", NOT: { id: 1 } });
   assert.equal(hasil.nama, "4B");
   assert.equal(hasil.jumlah_siswa, 3);
 });
@@ -180,13 +180,30 @@ test("updateKelas mengecek duplikat hanya bila nama atau tahun ajaran berubah", 
 test("updateKelas menolak nama yang sudah dipakai kelas lain (409)", async () => {
   const db = {
     kelas: {
-      findFirst: async ({ where }) => (where.id !== undefined ? barisKelas() : barisKelas({ id: 2, nama: "4B" }))
+      findFirst: async () => barisKelas(),
+      findMany: async () => [barisKelas({ id: 2, nama: "4B" })]
     }
   };
   await assert.rejects(
     kelasService.updateKelas(db, SEKOLAH_ID, 1, { nama: "4B" }),
     ditolak(409, /sudah ada pada tahun ajaran ini/)
   );
+});
+
+test("tambahKelas dan updateKelas menolak nama yang sangat mirip dengan kelas lain (409)", async () => {
+  const db = {
+    kelas: {
+      findFirst: async () => barisKelas({ id: 1, nama: "4B" }),
+      findMany: async () => [barisKelas({ id: 2, nama: "5A" })]
+    }
+  };
+  for (const nama of ["5 A", "5a", "Kelas 5-A"]) {
+    await assert.rejects(
+      kelasService.tambahKelas(db, SEKOLAH_ID, { nama, tingkat: 5, tahun_ajaran: "2026/2027" }),
+      ditolak(409, /^Kelas 5A sudah ada pada tahun ajaran ini\.$/)
+    );
+    await assert.rejects(kelasService.updateKelas(db, SEKOLAH_ID, 1, { nama }), ditolak(409, /Kelas 5A sudah ada/));
+  }
 });
 
 test("hapusKelas ditolak bila masih ada siswa, termasuk saat FK menolak (P2003)", async () => {

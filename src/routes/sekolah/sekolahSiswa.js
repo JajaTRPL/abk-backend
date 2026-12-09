@@ -11,8 +11,15 @@ import {
   updateSiswa,
   hapusSiswa
 } from "../../controllers/sekolah/sekolahSiswa.js";
+import { unduhTemplate, pratinjau, impor } from "../../controllers/sekolah/sekolahImporSiswa.js";
+import { unggahExcel } from "../../middlewares/unggahExcel.js";
 
 const router = Router();
+
+// Rute impor sebelum /:id.
+router.get("/impor/template", unduhTemplate);
+router.post("/impor/pratinjau", unggahExcel, pratinjau);
+router.post("/impor", unggahExcel, impor);
 
 router.get("/", getDaftarSiswa);
 router.get("/:id", getDetailSiswa);

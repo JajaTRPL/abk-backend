@@ -1203,6 +1203,108 @@
               "response": []
             },
             {
+              "name": "GET Unduh Template Impor",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/impor/template",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "impor",
+                    "template"
+                  ]
+                },
+                "description": "Tombol *Unduh Template Excel*. Mengunduh `template-impor-siswa.xlsx` berkolom `Nama Lengkap`, `NISN`, `Kelas`, `Jenis Kelamin`, `Tahun Ajaran` (opsional). Kolom NISN berformat teks agar nol di depan tidak hilang.\n\nDi Postman pakai **Send and Download** untuk menyimpan file. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Pratinjau Impor Siswa",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "contoh-impor-siswa.xlsx",
+                      "description": "File .xlsx sesuai template (maks 5 MB). Pilih ulang file di tab Body bila Postman tidak menemukannya."
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/impor/pratinjau",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "impor",
+                    "pratinjau"
+                  ]
+                },
+                "description": "Halaman **Validasi dan Pratinjau Data** (tombol *Lanjutkan*). **Tidak menyimpan apa pun.**\n\n**Respons 200 (`data`):**\n\n- `ringkasan { total, valid, bermasalah }`.\n- `baris[]`: `baris` (nomor baris Excel), `nama`, `nisn`, `kelas` (nama akhir setelah digabung), `jenis_kelamin` (apa adanya), `tahun_ajaran`, `status` (`valid` / `bermasalah`), `masalah[]`, `catatan[]` (`Kelas baru`, `Digabung ke 4A`).\n- `per_kelas[] { nama, tahun_ajaran, jumlah_siswa, baru }` dan `kelas_baru[] { nama, tahun_ajaran, tingkat }` untuk dialog konfirmasi.\n\n**Aturan:** tahun ajaran kosong = tahun ajaran berjalan. Nama kelas yang sangat mirip (`4 A`, `Kelas 4a`, `4-A`) digabung ke satu kelas. Masalah: nama kosong/terlalu pendek, NISN bukan 10 digit, NISN sudah terdaftar, NISN ganda di file, jenis kelamin selain Laki-laki/Perempuan, kelas kosong, kelas baru tanpa angka tingkat 1–6, tahun ajaran salah format.\n\nFile contoh `postman/contoh-impor-siswa.xlsx` menghasilkan 13 baris: 8 valid (termasuk kelas baru 5A dan 6B, dan 4A yang digabung), 5 bermasalah.\n\n**Error file:** `400` tanpa file (`File Excel wajib diunggah.`), bukan `.xlsx`, file tidak bisa dibaca, kolom wajib hilang, tanpa data, atau lebih dari 1000 baris; `413` lebih dari 5 MB. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Impor Siswa",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "body": {
+                  "mode": "formdata",
+                  "formdata": [
+                    {
+                      "key": "file",
+                      "type": "file",
+                      "src": "contoh-impor-siswa.xlsx",
+                      "description": "File .xlsx sesuai template (maks 5 MB). Pilih ulang file di tab Body bila Postman tidak menemukannya."
+                    }
+                  ]
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/siswa/impor",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "siswa",
+                    "impor"
+                  ]
+                },
+                "description": "Tombol **Konfirmasi Impor**. Unggah **file yang sama** dengan pratinjau. File diperiksa ulang, lalu kelas baru dan siswa valid disimpan dalam satu transaksi; baris bermasalah dilewati.\n\n**Respons 201 (`data`):** `siswa_ditambahkan`, `bermasalah`, `per_kelas[]`, `kelas_baru[]`, `total_setelah_impor { total_siswa, total_kelas }` (halaman **Hasil Impor**). *Gagal saat impor* = `ringkasan.valid` pratinjau − `siswa_ditambahkan`.\n\n**Benar-benar menyimpan ke database.** Menjalankan dua kali dengan file contoh membuat baris yang sudah tersimpan menjadi \"NISN sudah terdaftar\".\n\n**Error:** `409` data berubah saat impor (unggah ulang). **Error file:** `400` tanpa file (`File Excel wajib diunggah.`), bukan `.xlsx`, file tidak bisa dibaca, kolom wajib hilang, tanpa data, atau lebih dari 1000 baris; `413` lebih dari 5 MB. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
               "name": "Contoh Filter",
               "description": "Satu request per filter, search, atau sort pada Siswa. Nilai query memakai data seed.",
               "item": [

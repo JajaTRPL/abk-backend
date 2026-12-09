@@ -65,6 +65,7 @@ Semua endpoint berada di bawah prefix `/api`.
 | Hasil skrining sekolah | `GET /sekolah/sesi/:id/hasil` (hanya hasil selesai; `tahap`, `kelas_id`, `search`, `sort`, `ringkasan`), `GET /sekolah/hasil/:id` | Sekolah |
 | Kelas sekolah | `/sekolah/kelas` (`GET` dengan `search` dan `ringkasan`, `GET /ringkasan`, `POST` cukup `nama`, `PATCH`, `DELETE`) | Sekolah |
 | Siswa sekolah | `/sekolah/siswa` (`tanggal_lahir` opsional) | Sekolah |
+| Impor siswa | `GET /sekolah/siswa/impor/template`, `POST /sekolah/siswa/impor/pratinjau`, `POST /sekolah/siswa/impor` (form-data `file`, `.xlsx` maks 5 MB) | Sekolah |
 | Kelola sekolah | `/super-admin/sekolah` | Super Admin |
 | Tes skrining | `/super-admin/tes-skrining`, beserta `/:id/pertanyaan`, `/:id/pemetaan`, `/:id/penilaian`, `/:id/interpretasi` | Super Admin |
 | Dashboard | `/super-admin/dashboard` | Super Admin |
