@@ -3,7 +3,7 @@
  * Fungsi murni: menerima objek env, mengembalikan objek konfigurasi siap pakai.
  */
 
-const WAJIB = ["DB_USER", "DB_PASSWORD", "DB_NAME"];
+const WAJIB = ["DB_USER", "DB_PASSWORD", "DB_NAME", "JWT_SECRET"];
 
 /**
  * Mengambil nilai env; string kosong (atau hanya spasi) dianggap tidak diisi.
@@ -43,7 +43,8 @@ function parsePort(value, fallback, name) {
  *   port: number,
  *   corsOrigin: string[],
  *   db: { host: string, port: number, user: string, password: string, name: string },
- *   databaseUrl: string
+ *   databaseUrl: string,
+ *   jwt: { secret: string, expiresIn: string }
  * }}
  */
 export function loadConfig(env) {
@@ -59,6 +60,7 @@ export function loadConfig(env) {
 
   const db = {
     host: ambil(env, "DB_HOST") ?? "127.0.0.1",
+    // 3306 = MySQL lokal (Laragon). Pakai DB_PORT=3307 bila menjalankan MySQL lewat docker-compose.
     port: parsePort(ambil(env, "DB_PORT"), 3306, "DB_PORT"),
     user: ambil(env, "DB_USER"),
     password: ambil(env, "DB_PASSWORD"),
@@ -74,12 +76,18 @@ export function loadConfig(env) {
     `mysql://${encodeURIComponent(db.user)}:${encodeURIComponent(db.password)}` +
     `@${db.host}:${db.port}/${db.name}`;
 
+  const jwt = {
+    secret: ambil(env, "JWT_SECRET"),
+    expiresIn: ambil(env, "JWT_EXPIRES_IN") ?? "1d"
+  };
+
   return {
     env: nodeEnv,
     isDevelopment: nodeEnv === "development",
     port,
     corsOrigin,
     db,
-    databaseUrl
+    databaseUrl,
+    jwt
   };
 }

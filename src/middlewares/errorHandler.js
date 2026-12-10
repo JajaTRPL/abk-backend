@@ -12,10 +12,16 @@ import logger from "../utils/logger.js";
  * @param {import("express").Response} res
  */
 export function notFoundHandler(req, res) {
-  return ApiResponse.error(res, {
-    statusCode: 404,
-    message: `Endpoint '${req.method} ${req.originalUrl}' tidak ditemukan.`
-  });
+  let message = `Endpoint '${req.method} ${req.originalUrl}' tidak ditemukan.`;
+
+  // "//" atau "/" di akhir path biasanya berarti variabel URL (token, id) terkirim kosong.
+  const path = req.originalUrl.split("?")[0];
+  const kosong = path.indexOf("//") !== -1 ? path.indexOf("//") + 1 : path.length > 1 && path.endsWith("/") ? path.length : -1;
+  if (kosong !== -1) {
+    message += ` URL berisi bagian kosong setelah '${path.slice(0, kosong)}'; kemungkinan token atau id belum terisi.`;
+  }
+
+  return ApiResponse.error(res, { statusCode: 404, message });
 }
 
 /**

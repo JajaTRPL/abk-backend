@@ -61,6 +61,26 @@ test("rute tidak dikenal mengembalikan 404 JSON", async () => {
   });
 });
 
+test("404 dengan bagian URL kosong menyebut kemungkinan token/id belum terisi", async () => {
+  await denganServer(dbOk, async (baseUrl) => {
+    const tengah = await fetch(`${baseUrl}/api/public/skrining//pertanyaan`);
+    const bodyTengah = await tengah.json();
+    assert.equal(tengah.status, 404);
+    assert.equal(
+      bodyTengah.message,
+      "Endpoint 'GET /api/public/skrining//pertanyaan' tidak ditemukan. URL berisi bagian kosong setelah '/api/public/skrining/'; kemungkinan token atau id belum terisi."
+    );
+
+    const akhir = await fetch(`${baseUrl}/api/public/skrining/sesi/ABC123/siswa/`, { method: "DELETE" });
+    const bodyAkhir = await akhir.json();
+    assert.equal(akhir.status, 404);
+    assert.match(bodyAkhir.message, /bagian kosong setelah '\/api\/public\/skrining\/sesi\/ABC123\/siswa\/'/);
+
+    const query = await fetch(`${baseUrl}/api/tidak-ada?next=//x`);
+    assert.equal((await query.json()).message, "Endpoint 'GET /api/tidak-ada?next=//x' tidak ditemukan.");
+  });
+});
+
 test("body JSON rusak mengembalikan 400", async () => {
   await denganServer(dbOk, async (baseUrl) => {
     const res = await fetch(`${baseUrl}/api/health`, {

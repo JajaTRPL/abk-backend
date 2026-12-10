@@ -10,20 +10,32 @@
     "dev": "tsx watch src/server.js",
     "start": "tsx src/server.js",
     "test": "tsx --test",
+    "test:db": "tsx --test tests/db/skema.dbtest.js tests/db/seed.dbtest.js tests/db/skrining.dbtest.js tests/db/skriningOrangTua.dbtest.js tests/db/alurPercabanganSkrining.dbtest.js tests/db/superAdminKelolaSekolah.dbtest.js tests/db/sekolahHasil.dbtest.js tests/db/imporSiswa.dbtest.js tests/db/eksporHasil.dbtest.js",
+    "test:db:bersih": "tsx scripts/test-db-bersih.js",
+    "test:screening": "tsx --test tests/db/alurPercabanganSkrining.dbtest.js",
+    "test:screening:verbose": "tsx scripts/test-screening.js",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.js",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down"
   },
   "dependencies": {
     "@prisma/adapter-mariadb": "7.10.1",
     "@prisma/client": "7.10.1",
+    "bcrypt": "6.0.0",
+    "bcryptjs": "3.0.3",
+    "cookie-parser": "1.4.7",
     "cors": "2.8.6",
-    "dotenv": "18.0.9",
-    "express": "5.3.0"
+    "exceljs": "4.4.0",
+    "express": "5.3.0",
+    "jsonwebtoken": "9.0.3",
+    "jszip": "3.10.2",
+    "multer": "2.5.0",
+    "pdfmake": "0.3.16",
+    "tsx": "4.23.15"
   },
   "devDependencies": {
-    "prisma": "7.10.1",
-    "tsx": "4.23.15"
+    "prisma": "7.10.1"
   }
 }

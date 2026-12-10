@@ -3,3 +3,6 @@ node_modules/
 generated/
 *.log
 .superpowers/
+backups/
+HANDOFF.md
+/rujukan
