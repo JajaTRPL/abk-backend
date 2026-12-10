@@ -13,9 +13,13 @@ import {
   hapusSesi
 } from "../../controllers/sekolah/sekolahSesi.js";
 import { getDaftarHasil } from "../../controllers/sekolah/sekolahHasil.js";
+import { eksporBanyakSesi, eksporHasilSesi } from "../../controllers/sekolah/sekolahEksporHasil.js";
 
 const router = Router();
 
+// Sebelum /:id agar "ekspor" tidak dibaca sebagai id sesi.
+router.post("/ekspor", eksporBanyakSesi);
+router.post("/:id/hasil/ekspor", eksporHasilSesi);
 router.get("/", getDaftarSesi);
 router.get("/:id", getDetailSesi);
 router.get("/:id/hasil", getDaftarHasil);

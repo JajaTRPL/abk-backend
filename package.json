@@ -10,7 +10,7 @@
     "dev": "tsx watch src/server.js",
     "start": "tsx src/server.js",
     "test": "tsx --test",
-    "test:db": "tsx --test tests/db/skema.dbtest.js tests/db/seed.dbtest.js tests/db/skrining.dbtest.js tests/db/skriningOrangTua.dbtest.js tests/db/alurPercabanganSkrining.dbtest.js tests/db/superAdminKelolaSekolah.dbtest.js tests/db/sekolahHasil.dbtest.js tests/db/imporSiswa.dbtest.js",
+    "test:db": "tsx --test tests/db/skema.dbtest.js tests/db/seed.dbtest.js tests/db/skrining.dbtest.js tests/db/skriningOrangTua.dbtest.js tests/db/alurPercabanganSkrining.dbtest.js tests/db/superAdminKelolaSekolah.dbtest.js tests/db/sekolahHasil.dbtest.js tests/db/imporSiswa.dbtest.js tests/db/eksporHasil.dbtest.js",
     "test:db:bersih": "tsx scripts/test-db-bersih.js",
     "test:screening": "tsx --test tests/db/alurPercabanganSkrining.dbtest.js",
     "test:screening:verbose": "tsx scripts/test-screening.js",
@@ -30,7 +30,9 @@
     "exceljs": "4.4.0",
     "express": "5.3.0",
     "jsonwebtoken": "9.0.3",
+    "jszip": "3.10.2",
     "multer": "2.5.0",
+    "pdfmake": "0.3.16",
     "tsx": "4.23.15"
   },
   "devDependencies": {

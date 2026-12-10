@@ -19,6 +19,42 @@ export function validasiIdHasil(nilai) {
 }
 
 /**
+ * Daftar id bilangan bulat positif, urutan dipertahankan, duplikat dibuang.
+ * @returns {number[] | null} null bila ada nilai yang tidak valid
+ */
+function daftarId(nilai) {
+  const id = nilai.map((x) => (typeof x === "number" || (typeof x === "string" && x.trim() !== "") ? Number(x) : NaN));
+  if (id.some((x) => !Number.isInteger(x) || x < 1)) return null;
+  return [...new Set(id)];
+}
+
+/**
+ * Body ekspor hasil satu sesi. `hasil_ids` kosong atau tidak dikirim berarti semua hasil selesai.
+ * @returns {{ hasil_ids?: number[] }}
+ */
+export function validasiBodyEksporHasil(body) {
+  const nilai = body?.hasil_ids;
+  if (nilai === undefined || nilai === null || (Array.isArray(nilai) && nilai.length === 0)) return { hasil_ids: undefined };
+  const id = Array.isArray(nilai) ? daftarId(nilai) : null;
+  if (!id) throw AppError.badRequest("Daftar hasil yang dipilih tidak valid.");
+  return { hasil_ids: id };
+}
+
+/**
+ * Body ekspor beberapa sesi: 1 sampai 10 sesi.
+ * @returns {{ sesi_ids: number[] }}
+ */
+export function validasiBodyEksporSesi(body) {
+  const PESAN = "Pilih 1 sampai 10 sesi untuk diekspor.";
+  const nilai = body?.sesi_ids;
+  if (!Array.isArray(nilai) || nilai.length === 0) throw AppError.badRequest(PESAN);
+  const id = daftarId(nilai);
+  if (!id) throw AppError.badRequest("Daftar sesi yang dipilih tidak valid.");
+  if (id.length > 10) throw AppError.badRequest(PESAN);
+  return { sesi_ids: id };
+}
+
+/**
  * Validasi query daftar hasil. Paginasi yang salah kembali ke default; tahap, kelas_id, dan sort yang salah ditolak.
  * Query `status` lama diabaikan: daftar hanya berisi hasil yang sudah selesai.
  * @returns {{ page: number, limit: number, search?: string, tahap?: "level_1" | "level_1_dan_2",

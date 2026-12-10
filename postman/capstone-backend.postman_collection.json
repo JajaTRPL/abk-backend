@@ -2062,6 +2062,113 @@
               "response": []
             },
             {
+              "name": "GET Ekspor PDF Hasil Siswa",
+              "request": {
+                "method": "GET",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/hasil/{{hasil_id}}/ekspor",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "hasil",
+                    "{{hasil_id}}",
+                    "ekspor"
+                  ]
+                },
+                "description": "Tombol *Ekspor Hasil* di detail anak. Satu PDF, nama file `hasil-<KODE>-<nama-siswa>.pdf`.\n\nIsi tiap laporan sama dengan *GET Detail Hasil Siswa*: identitas, tabel 12 domain Level 1, teks arti dan rekomendasi, satu bagian per instrumen Level 2, kesimpulan, data orang tua/wali. Tampilan polos untuk dicetak. Hanya hasil yang **sudah selesai**. Di Postman pakai **Send and Download**.\n\n**Error:** `404` hasil tidak ada, milik sekolah lain, atau belum selesai. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Ekspor PDF Hasil Sesi",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/{{sesi_id}}/hasil/ekspor",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "{{sesi_id}}",
+                    "hasil",
+                    "ekspor"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"hasil_ids\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Tombol *Ekspor Hasil* di Hasil Sesi Skrining. ZIP `hasil-sesi-<KODE>.zip` berisi **satu PDF per anak**.\n\n**Body:** `hasil_ids` (opsional). Kosong atau tidak dikirim = semua anak yang sudah selesai; isi dengan `id` dari *GET Daftar Hasil Sesi* untuk anak yang dicentang.\n\nIsi tiap laporan sama dengan *GET Detail Hasil Siswa*: identitas, tabel 12 domain Level 1, teks arti dan rekomendasi, satu bagian per instrumen Level 2, kesimpulan, data orang tua/wali. Tampilan polos untuk dicetak. Hanya hasil yang **sudah selesai**. Di Postman pakai **Send and Download**.\n\n**Error:** `400` `hasil_ids` tidak valid atau berisi hasil yang belum selesai/bukan sesi ini, `400` belum ada hasil selesai, `404` sesi tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
+              "name": "POST Ekspor PDF Beberapa Sesi",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{token_sekolah}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/api/sekolah/sesi/ekspor",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "api",
+                    "sekolah",
+                    "sesi",
+                    "ekspor"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"sesi_ids\": [\n    {{sesi_id}}\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Centang beberapa sesi di Hasil Skrining lalu *Ekspor Hasil*. ZIP `hasil-skrining-<tanggal>.zip` berisi **satu PDF per sesi**; tiap anak mulai di halaman baru. Sesi tanpa hasil selesai dilewati.\n\n**Body:** `sesi_ids` (1–10 id sesi).\n\nIsi tiap laporan sama dengan *GET Detail Hasil Siswa*: identitas, tabel 12 domain Level 1, teks arti dan rekomendasi, satu bagian per instrumen Level 2, kesimpulan, data orang tua/wali. Tampilan polos untuk dicetak. Hanya hasil yang **sudah selesai**. Di Postman pakai **Send and Download**.\n\n**Error:** `400` daftar kosong, lebih dari 10, atau tidak valid; `400` tidak ada satu pun hasil selesai; `404` ada sesi yang tidak ada atau milik sekolah lain. `401` token tidak ada/tidak valid/kedaluwarsa, `403` role bukan `SEKOLAH` atau akun sekolah dinonaktifkan."
+              },
+              "response": []
+            },
+            {
               "name": "Contoh Filter",
               "description": "Satu request per filter, search, atau sort pada Hasil Skrining. Nilai query memakai data seed.",
               "item": [

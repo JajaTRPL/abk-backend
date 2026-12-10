@@ -5,9 +5,11 @@
 
 import { Router } from "express";
 import { getDetailHasil } from "../../controllers/sekolah/sekolahHasil.js";
+import { eksporHasil } from "../../controllers/sekolah/sekolahEksporHasil.js";
 
 const router = Router();
 
+router.get("/:id/ekspor", eksporHasil);
 router.get("/:id", getDetailHasil);
 
 export default router;

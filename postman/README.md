@@ -1,6 +1,6 @@
 # Pengujian API
 
-Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 94 request).
+Koleksi: `capstone-backend.postman_collection.json` (format Postman v2.1, 97 request).
 Environment: `capstone-backend.postman_environment.json` (disarankan, berisi semua variabel koleksi dengan nilai awal).
 
 ## Impor
@@ -40,7 +40,7 @@ Variabel koleksi di file koleksi hanya cadangan untuk Postman tanpa environment;
 | Sistem | health check |
 | Autentikasi | login, profil saya, logout |
 | Skrining Publik | 10 langkah, dari validasi kode sesi sampai pengiriman bagian lanjutan |
-| Sekolah | login sekolah, dashboard, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining, impor siswa dari Excel, serta sub-folder *Contoh Filter* (42 request) |
+| Sekolah | login sekolah, dashboard, kelas (termasuk ringkasan), siswa, sesi skrining, hasil skrining, impor siswa dari Excel, ekspor PDF hasil, serta sub-folder *Contoh Filter* (45 request) |
 | Super Admin | dashboard, kelola sekolah, akhiri sesi, tes skrining, pertanyaan, pemetaan domain, penilaian, interpretasi (38 request) |
 
 ## Folder Sekolah
@@ -64,6 +64,18 @@ Tiga request di folder Siswa mengikuti alur Figma: *GET Unduh Template Impor* (p
 Body kedua request POST memakai `form-data` dengan field `file`. File contoh ada di `postman/contoh-impor-siswa.xlsx`: 13 baris, 8 valid dan 5 bermasalah, termasuk kelas baru 5A dan 6B dan penulisan `4 A` / `Kelas 4a` yang digabung ke kelas seed 4A. Bila Postman tidak menemukan file itu, pilih ulang di tab **Body** (Postman menyimpan path file relatif terhadap folder kerjanya).
 
 *POST Impor Siswa* benar-benar menyimpan. Setelah sekali dijalankan, pratinjau berikutnya menandai baris yang sama sebagai "NISN sudah terdaftar".
+
+### Ekspor PDF hasil
+
+Tiga request di folder Hasil Skrining, semuanya dijalankan dengan **Send and Download**:
+
+| Request | Hasil |
+|---|---|
+| *GET Ekspor PDF Hasil Siswa* | Satu PDF untuk `hasil_id` |
+| *POST Ekspor PDF Hasil Sesi* | ZIP berisi satu PDF per anak di `sesi_id`. Body `hasil_ids` kosong = semua anak yang sudah selesai |
+| *POST Ekspor PDF Beberapa Sesi* | ZIP berisi satu PDF per sesi (body `sesi_ids`, 1–10 sesi) |
+
+Untuk data contoh, jalankan dulu *GET Daftar Sesi* dengan `search=HSLDMO` lalu *GET Daftar Hasil Sesi*, agar `sesi_id` dan `hasil_id` terisi. Hanya hasil yang sudah selesai yang bisa diekspor; sesi `HSLDMO` menghasilkan 7 PDF.
 
 ### Contoh Filter
 
